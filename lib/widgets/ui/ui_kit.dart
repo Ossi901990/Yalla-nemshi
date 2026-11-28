@@ -499,3 +499,164 @@ class SectionHeader extends StatelessWidget {
     );
   }
 }
+
+/// Top of a secondary screen: round back button, big title, optional
+/// buttons on the right ("Settings", "Notifications", ...).
+class PageHeader extends StatelessWidget {
+  const PageHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.actions = const [],
+    this.onBack,
+    this.showBack = true,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> actions;
+
+  /// Defaults to closing the screen.
+  final VoidCallback? onBack;
+  final bool showBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.page,
+        AppSpace.md,
+        AppSpace.page,
+        AppSpace.md,
+      ),
+      child: Row(
+        children: [
+          if (showBack) ...[
+            RoundIconButton(
+              icon: Icons.arrow_back_rounded,
+              onTap: onBack ?? () => Navigator.of(context).maybePop(),
+              tooltip: 'Back',
+              size: 44,
+            ),
+            const SizedBox(width: AppSpace.md),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textScaler: AppText.headlineScaler(context),
+                  style: AppText.display(30, color: p.text),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.body(14, color: p.textMuted),
+                  ),
+              ],
+            ),
+          ),
+          for (final a in actions) ...[const SizedBox(width: AppSpace.sm), a],
+        ],
+      ),
+    );
+  }
+}
+
+/// Frame for a secondary screen: page background, [PageHeader], then [body].
+class AppPage extends StatelessWidget {
+  const AppPage({
+    super.key,
+    required this.title,
+    required this.body,
+    this.subtitle,
+    this.actions = const [],
+    this.onBack,
+    this.showBack = true,
+    this.bottomBar,
+    this.floatingActionButton,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> actions;
+  final VoidCallback? onBack;
+  final bool showBack;
+  final Widget body;
+
+  /// Pinned under the body, above the system bar (e.g. a Save button).
+  final Widget? bottomBar;
+  final Widget? floatingActionButton;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return Scaffold(
+      backgroundColor: p.background,
+      floatingActionButton: floatingActionButton,
+      body: SafeArea(
+        child: Column(
+          children: [
+            PageHeader(
+              title: title,
+              subtitle: subtitle,
+              actions: actions,
+              onBack: onBack,
+              showBack: showBack,
+            ),
+            Expanded(child: body),
+            if (bottomBar != null) bottomBar!,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A group of rows in one rounded card ("Account", "Notifications", ...),
+/// with a small heading above it. Rows are separated by hairlines.
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({super.key, required this.children, this.title});
+
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (title != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, AppSpace.sm),
+            child: Text(
+              title!.toUpperCase(),
+              style: AppText.body(
+                12,
+                color: p.textMuted,
+                weight: FontWeight.w800,
+              ).copyWith(letterSpacing: 0.8),
+            ),
+          ),
+        AppCard(
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) Divider(indent: AppSpace.lg, endIndent: AppSpace.lg),
+                children[i],
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
