@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/app_notification.dart';
+import '../theme/app_palette.dart';
+import '../theme/app_theme.dart';
+import '../widgets/ui/ui_kit.dart';
 import '../services/notification_service.dart';
 import '../services/notification_storage.dart';
 import '../services/walk_control_service.dart';
@@ -26,8 +29,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
-    final user = FirebaseAuth.instance.currentUser;
-    debugPrint('🔔 NOTIFICATIONS SCREEN - Current User: ${user?.uid}');
     _loadNotifications();
   }
 
@@ -65,7 +66,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         await NotificationStorage.update(updatedNotification);
         if (mounted) {
           setState(() {
-            final index = _notifications.indexWhere((n) => n.id == notification.id);
+            final index = _notifications.indexWhere(
+              (n) => n.id == notification.id,
+            );
             if (index != -1) {
               _notifications[index] = notification.copyWith(isRead: true);
             }
@@ -74,9 +77,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to mark as read: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to mark as read: $e')));
       }
     }
   }
@@ -85,7 +88,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
-        await NotificationService.instance.deleteNotification(user.uid, notification.id);
+        await NotificationService.instance.deleteNotification(
+          user.uid,
+          notification.id,
+        );
         await NotificationStorage.deleteById(notification.id);
 
         if (mounted) {
@@ -111,7 +117,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await NotificationStorage.markAllRead();
       if (mounted) {
         setState(() {
-          _notifications = _notifications.map((n) => n.copyWith(isRead: true)).toList();
+          _notifications = _notifications
+              .map((n) => n.copyWith(isRead: true))
+              .toList();
         });
       }
     } catch (e) {
@@ -127,8 +135,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear All Notifications'),
-        content: const Text('Are you sure you want to delete all notifications?'),
+        title: const Text('Clear all notifications?'),
+        content: const Text(
+          'Are you sure you want to delete all notifications?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -136,7 +146,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear', style: TextStyle(color: Colors.red)),
+            child: const Text('Clear', style: TextStyle(color: _danger)),
           ),
         ],
       ),
@@ -164,11 +174,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _handleNotificationTap(AppNotification notification) async {
     _markAsRead(notification);
-    
+
     debugPrint('🔔 Notification tapped: type=${notification.type}');
-    debugPrint('🔔   userId=${notification.userId}, threadId=${notification.threadId}');
+    debugPrint(
+      '🔔   userId=${notification.userId}, threadId=${notification.threadId}',
+    );
     debugPrint('🔔   data=${notification.data}');
-    
+
     // Navigate based on notification type
     switch (notification.type) {
       // Walk-related notifications → event details or walks screen
@@ -207,11 +219,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         break;
       case NotificationType.walkEnded:
         if (notification.walkId != null) {
-          final walk =
-              await WalkControlService().getWalk(notification.walkId!);
+          final walk = await WalkControlService().getWalk(notification.walkId!);
           if (!mounted) return;
           final currentUid = FirebaseAuth.instance.currentUser?.uid;
-          final isParticipant = walk != null &&
+          final isParticipant =
+              walk != null &&
               currentUid != null &&
               currentUid != walk.hostUid &&
               (walk.joinedUserUids.contains(currentUid) ||
@@ -219,9 +231,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           if (isParticipant) {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (_) => ReviewWalkScreen(walk: walk),
-              ),
+              MaterialPageRoute(builder: (_) => ReviewWalkScreen(walk: walk)),
             );
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -233,7 +243,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
       // Message notifications → DM chat
       case NotificationType.dmMessage:
-        debugPrint('🔔 dmMessage - userId: ${notification.userId}, threadId: ${notification.threadId}');
+        debugPrint(
+          '🔔 dmMessage - userId: ${notification.userId}, threadId: ${notification.threadId}',
+        );
         if (notification.userId != null && notification.threadId != null) {
           debugPrint('🔔 Navigating to DM chat...');
           Navigator.pushNamed(
@@ -303,17 +315,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case NotificationType.missedGoal:
         // Just mark as read, no navigation needed
         break;
-        
+
       case NotificationType.systemMaintenance:
         // TEMPORARY: Check if this is actually a DM notification with wrong type
-        if (notification.threadId != null || notification.data?['threadId'] != null) {
-          final threadId = notification.threadId ?? notification.data?['threadId'] as String?;
-          final senderId = notification.userId ?? notification.data?['senderId'] as String?;
-          final senderName = notification.data?['senderName'] as String? ?? 'User';
-          final senderPhotoUrl = notification.data?['senderPhotoUrl'] as String?;
-          
+        if (notification.threadId != null ||
+            notification.data?['threadId'] != null) {
+          final threadId =
+              notification.threadId ??
+              notification.data?['threadId'] as String?;
+          final senderId =
+              notification.userId ?? notification.data?['senderId'] as String?;
+          final senderName =
+              notification.data?['senderName'] as String? ?? 'User';
+          final senderPhotoUrl =
+              notification.data?['senderPhotoUrl'] as String?;
+
           if (threadId != null && senderId != null) {
-            debugPrint('🔔 systemMaintenance with DM data - treating as DM message');
+            debugPrint(
+              '🔔 systemMaintenance with DM data - treating as DM message',
+            );
             debugPrint('🔔   threadId: $threadId, senderId: $senderId');
             Navigator.pushNamed(
               context,
@@ -326,7 +346,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
             );
           } else {
-            debugPrint('🔔 systemMaintenance missing required data: threadId=$threadId, senderId=$senderId');
+            debugPrint(
+              '🔔 systemMaintenance missing required data: threadId=$threadId, senderId=$senderId',
+            );
           }
         }
         break;
@@ -345,263 +367,237 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
+    final p = AppPalette.of(context);
     final unreadCount = _notifications.where((n) => !n.isRead).length;
 
-    return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF071B26)
-          : const Color(0xFFF7F9F2),
-      body: Column(
-        children: [
-          // Header
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isDark
-                    ? [const Color(0xFF1ABFC4), const Color(0xFF0D8B8F)]
-                    : [const Color(0xFF1ABFC4), const Color(0xFF1DB8C0)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+    return AppPage(
+      title: 'Notifications',
+      subtitle: unreadCount == 0 ? null : '$unreadCount unread',
+      actions: [
+        if (_notifications.isNotEmpty)
+          PopupMenuButton<String>(
+            tooltip: 'More',
+            icon: Icon(Icons.more_horiz_rounded, color: p.text),
+            onSelected: (value) {
+              if (value == 'mark_all_read') {
+                _markAllRead();
+              } else if (value == 'clear_all') {
+                _clearAll();
+              }
+            },
+            itemBuilder: (context) => [
+              if (unreadCount > 0)
+                const PopupMenuItem(
+                  value: 'mark_all_read',
+                  child: Text('Mark all as read'),
+                ),
+              const PopupMenuItem(
+                value: 'clear_all',
+                child: Text('Clear all', style: TextStyle(color: _danger)),
               ),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Column(
-                children: [
-                  // Top bar
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 12, 16, 16),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(
-                            Icons.arrow_back,
-                            color: Colors.white,
-                          ),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                        Expanded(
-                          child: Text(
-                            'Notifications',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontFamily: 'Poppins',
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                        ),
-                        if (_notifications.isNotEmpty) ...[
-                          PopupMenuButton<String>(
-                            icon: const Icon(
-                              Icons.more_vert,
-                              color: Colors.white,
-                            ),
-                            onSelected: (value) {
-                              if (value == 'mark_all_read') {
-                                _markAllRead();
-                              } else if (value == 'clear_all') {
-                                _clearAll();
-                              }
-                            },
-                            itemBuilder: (context) => [
-                              if (unreadCount > 0)
-                                const PopupMenuItem(
-                                  value: 'mark_all_read',
-                                  child: Text('Mark all as read'),
-                                ),
-                              const PopupMenuItem(
-                                value: 'clear_all',
-                                child: Text(
-                                  'Clear all',
-                                  style: TextStyle(color: Colors.red),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
+            ],
+          ),
+      ],
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _loadNotifications,
+              child: _notifications.isEmpty
+                  ? _buildEmptyState()
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpace.page,
+                        AppSpace.sm,
+                        AppSpace.page,
+                        AppSpace.xxl,
+                      ),
+                      itemCount: _notifications.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpace.sm),
+                      itemBuilder: (context, index) =>
+                          _buildNotificationItem(_notifications[index]),
                     ),
+            ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    final p = AppPalette.of(context);
+    // Scrollable so pull-to-refresh still works when empty.
+    return LayoutBuilder(
+      builder: (context, c) => ListView(
+        padding: const EdgeInsets.all(AppSpace.page),
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: c.maxHeight - AppSpace.page * 2,
+            ),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: const BoxDecoration(
+                      color: AppPalette.lime,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.notifications_none_rounded,
+                      size: 34,
+                      color: AppPalette.ink,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.md),
+                  Text(
+                    "You're all caught up",
+                    textAlign: TextAlign.center,
+                    textScaler: AppText.headlineScaler(context),
+                    style: AppText.display(26, color: p.text),
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  Text(
+                    'Walk updates, messages and friend requests show up here.',
+                    textAlign: TextAlign.center,
+                    style: AppText.body(15, color: p.textMuted),
                   ),
                 ],
               ),
             ),
           ),
-
-          // Content
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: _loadNotifications,
-                    child: _notifications.isEmpty
-                        ? _buildEmptyState()
-                        : ListView.builder(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            itemCount: _notifications.length,
-                            itemBuilder: (context, index) {
-                              final notification = _notifications[index];
-                              return _buildNotificationItem(notification);
-                            },
-                          ),
-                  ),
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildEmptyState() {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.notifications_none,
-            size: 64,
-            color: isDark ? Colors.white38 : Colors.black38,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No notifications yet',
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: isDark ? Colors.white60 : Colors.black54,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'You\'ll see walk updates and messages here',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: isDark ? Colors.white38 : Colors.black38,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  /// Icon and colour by kind: walks lime, messages blue, people coral,
+  /// achievements lime, safety coral, the rest neutral.
+  static (IconData, Color?) _kind(NotificationType t) => switch (t) {
+    NotificationType.dmMessage ||
+    NotificationType.walkChatMessage ||
+    NotificationType.hostAnnouncement ||
+    NotificationType.mentioned => (Icons.chat_bubble_rounded, AppPalette.blue),
+    NotificationType.friendRequest ||
+    NotificationType.friendAccepted ||
+    NotificationType.friendJoinedWalk ||
+    NotificationType.friendHosting ||
+    NotificationType.friendMilestone ||
+    NotificationType.friendBadge => (Icons.person_rounded, AppPalette.coral),
+    NotificationType.milestoneReached ||
+    NotificationType.badgeEarned ||
+    NotificationType.streakMilestone ||
+    NotificationType.goalAchieved ||
+    NotificationType.monthlySummary ||
+    NotificationType.leaderboardUpdate ||
+    NotificationType.personalRecord ||
+    NotificationType.weeklyDigest ||
+    NotificationType.monthlyAchievements => (
+      Icons.emoji_events_rounded,
+      AppPalette.lime,
+    ),
+    NotificationType.walkCancelled ||
+    NotificationType.walkHostLeft ||
+    NotificationType.weatherAlert ||
+    NotificationType.safetyCheckIn ||
+    NotificationType.emergencyAlert ||
+    NotificationType.accountSecurity => (
+      Icons.warning_amber_rounded,
+      AppPalette.coral,
+    ),
+    NotificationType.appUpdate ||
+    NotificationType.newFeature ||
+    NotificationType.systemMaintenance ||
+    NotificationType.inactiveReminder ||
+    NotificationType.missedGoal => (Icons.notifications_rounded, null),
+    _ => (Icons.directions_walk_rounded, AppPalette.lime),
+  };
 
   Widget _buildNotificationItem(AppNotification notification) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final p = AppPalette.of(context);
+    final (icon, color) = _kind(notification.type);
+    final unread = !notification.isRead;
 
     return Dismissible(
       key: Key(notification.id),
       direction: DismissDirection.endToStart,
-      confirmDismiss: (direction) async {
-        return await _deleteNotification(notification);
-      },
+      confirmDismiss: (_) => _deleteNotification(notification),
       background: Container(
-        color: Colors.red,
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
-        child: const Icon(Icons.delete, color: Colors.white),
+        padding: const EdgeInsets.only(right: 24),
+        decoration: BoxDecoration(
+          color: _danger,
+          borderRadius: BorderRadius.circular(AppSpace.radiusCard),
+        ),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () async {
-            debugPrint('🔔 TAP DETECTED on notification: ${notification.id}');
-            await _handleNotificationTap(notification);
-          },
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? (notification.isRead
-                      ? const Color(0xFF0A2533)
-                      : const Color(0xFF0D3343))
-                  : (notification.isRead
-                      ? Colors.white
-                      : Colors.white.withValues(alpha: 0.95)),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isDark ? Colors.white12 : Colors.black12,
-                width: 1,
+      child: AppCard(
+        color: unread ? p.limeSoft : null,
+        padding: const EdgeInsets.all(AppSpace.lg),
+        onTap: () => _handleNotificationTap(notification),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: color ?? p.surfaceMuted,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                size: 22,
+                color: color == null ? p.text : AppPalette.ink,
               ),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Bell icon
-                Container(
-                  width: 40,
-                  height: 40,
-                  margin: const EdgeInsets.only(right: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1ABFC4).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    notification.title,
+                    style: AppText.body(
+                      15,
+                      color: p.text,
+                      weight: unread ? FontWeight.w800 : FontWeight.w600,
+                    ),
                   ),
-                  child: Icon(
-                    Icons.notifications,
-                    color: const Color(0xFF1ABFC4),
-                    size: 20,
+                  const SizedBox(height: 2),
+                  Text(
+                    notification.message,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.body(14, color: p.textMuted),
                   ),
-                ),
-
-                // Content
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              notification.title,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontFamily: 'Inter',
-                                fontWeight: notification.isRead
-                                    ? FontWeight.w500
-                                    : FontWeight.w700,
-                                color: isDark ? Colors.white : Colors.black87,
-                              ),
-                            ),
-                          ),
-                          if (!notification.isRead)
-                            Container(
-                              width: 8,
-                              height: 8,
-                              margin: const EdgeInsets.only(left: 8),
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Color(0xFF00D97E),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        notification.message,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: isDark ? Colors.white70 : Colors.black54,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _formatTime(notification.timestamp),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: isDark ? Colors.white38 : Colors.black38,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 6),
+                  Text(
+                    _formatTime(notification.timestamp),
+                    style: AppText.body(
+                      12,
+                      color: p.textMuted,
+                      weight: FontWeight.w700,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            if (unread)
+              Container(
+                width: 10,
+                height: 10,
+                margin: const EdgeInsets.only(left: AppSpace.sm, top: 4),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppPalette.coral,
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
-
 }
+
+const _danger = Color(0xFFE5484D);

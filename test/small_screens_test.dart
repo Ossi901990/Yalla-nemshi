@@ -2,26 +2,102 @@
 // size, text-size setting and theme.
 //
 // Screenshots: `flutter test test/small_screens_test.dart --update-goldens`.
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yalla_nemshi/models/app_notification.dart';
+import 'package:yalla_nemshi/screens/notifications_screen.dart';
 import 'package:yalla_nemshi/screens/settings_screen.dart';
+import 'package:yalla_nemshi/services/notification_storage.dart';
 
 import 'support/layout_kit.dart';
 
-Widget _screen(String state) => switch (state) {
-  _ => const ProviderScope(child: SettingsScreen(withAccountToggles: false)),
-};
+final _now = DateTime.now();
+
+List<AppNotification> _sampleNotifications() => [
+  AppNotification(
+    id: '1',
+    type: NotificationType.walkJoined,
+    title: 'Lejla joined your walk',
+    message: 'Riverside evening loop along the Miljacka · Tomorrow 18:30',
+    timestamp: _now.subtract(const Duration(minutes: 3)),
+  ),
+  AppNotification(
+    id: '2',
+    type: NotificationType.dmMessage,
+    title: 'New message from Amra Mehić-Hadžiomerović',
+    message:
+        'Are you coming on Sunday? We could meet at the tram stop and walk to '
+        'Vrelo Bosne together, then grab coffee after.',
+    timestamp: _now.subtract(const Duration(hours: 2)),
+  ),
+  AppNotification(
+    id: '3',
+    type: NotificationType.friendRequest,
+    title: 'Emir sent you a friend request',
+    message: 'Tap to see their profile',
+    timestamp: _now.subtract(const Duration(days: 1)),
+    isRead: true,
+  ),
+  AppNotification(
+    id: '4',
+    type: NotificationType.walkCancelled,
+    title: 'Walk cancelled',
+    message: 'Old town coffee walk was cancelled by the host',
+    timestamp: _now.subtract(const Duration(days: 3)),
+    isRead: true,
+  ),
+  AppNotification(
+    id: '5',
+    type: NotificationType.badgeEarned,
+    title: 'New badge: 10 walks!',
+    message: 'You finished your 10th walk. Keep it up!',
+    timestamp: _now.subtract(const Duration(days: 9)),
+    isRead: true,
+  ),
+];
+
+Widget _screen(String state) {
+  switch (state) {
+    case 'notifications':
+    case 'notifications_empty':
+      SharedPreferences.setMockInitialValues({
+        if (state == 'notifications')
+          'app_notifications_test-user': [
+            for (final n in _sampleNotifications()) jsonEncode(n.toJson()),
+          ],
+      });
+      return const NotificationsScreen();
+    default:
+      SharedPreferences.setMockInitialValues({});
+      return const ProviderScope(
+        child: SettingsScreen(withAccountToggles: false),
+      );
+  }
+}
 
 void main() {
-  setUpAll(loadAppFonts);
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUpAll(() async {
+    await loadAppFonts();
+    NotificationStorage.currentUid = () => 'test-user';
+  });
 
   fitGrid(
     screen: 'small',
-    states: const ['settings'],
+    states: const ['settings', 'notifications', 'notifications_empty'],
     build: _screen,
     scroll: () => find.byType(Scrollable).first,
   );
+
+  testWidgets('unread notifications are counted in the header', (tester) async {
+    await tester.pumpWidget(
+      themedApp(_screen('notifications'), ThemeMode.light),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 unread'), findsOneWidget);
+    expect(find.text('Lejla joined your walk'), findsOneWidget);
+  });
 }
