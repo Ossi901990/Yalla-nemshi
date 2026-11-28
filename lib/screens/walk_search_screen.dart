@@ -17,6 +17,10 @@ import '../services/user_stats_service.dart';
 import '../services/walk_history_service.dart';
 import '../services/walk_search_service.dart';
 import '../utils/error_handler.dart';
+import '../services/interested_service.dart';
+import '../theme/app_palette.dart';
+import '../theme/app_theme.dart';
+import '../widgets/ui/ui_kit.dart';
 
 class WalkSearchScreen extends StatefulWidget {
   const WalkSearchScreen({super.key});
@@ -476,11 +480,11 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
       }
 
       final data = doc.data()!;
-      
+
       // Add document ID to the data map
       data['firestoreId'] = doc.id;
       data['id'] ??= doc.id;
-      
+
       final walk = WalkEvent.fromMap(data);
 
       // Check if walk has expired
@@ -670,52 +674,83 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
     );
   }
 
+  /// Opens a result. Join and star go through this screen; the result card
+  /// used to pass empty callbacks, so "I'm in" from search never joined.
+  void _openWalk(WalkEvent event) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => EventDetailsScreen(
+          event: event,
+          onToggleJoin: _toggleJoin,
+          onToggleInterested: _toggleStar,
+          onCancelHosted: (_) => _runSearch(reset: true),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggleStar(WalkEvent event) async {
+    final key = event.firestoreId.isNotEmpty ? event.firestoreId : event.id;
+    event.interested = !event.interested;
+    try {
+      await InterestedService.instance.set(key, event.interested);
+    } catch (_) {
+      event.interested = !event.interested;
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Couldn't save. Try again.")),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final activeFilterCount = _countActiveFilters();
 
-    return Scaffold(
-      backgroundColor: getBackgroundColor(isDark),
-      appBar: AppBar(title: const Text('Walk search')),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () => _runSearch(reset: true),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
-            children: [
-              _buildSearchBox(theme, isDark, activeFilterCount),
-              const SizedBox(height: 12),
-              _buildSuggestionList(theme),
-              const SizedBox(height: 16),
-              _buildHistorySection(theme),
-              const SizedBox(height: 16),
-              _buildPopularTagsSection(theme),
-              const SizedBox(height: 16),
-              _buildSavedFiltersSection(theme),
-              const SizedBox(height: 32),
-              _buildResultHeader(theme),
-              const SizedBox(height: 12),
-              _buildResults(theme, isDark),
-              const SizedBox(height: 32),
-              if (_hasMore)
-                OutlinedButton.icon(
-                  onPressed: _isLoadingMore
-                      ? null
-                      : () => _runSearch(reset: false),
-                  icon: _isLoadingMore
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.expand_more),
-                  label: Text(_isLoadingMore ? 'Loading more...' : 'Load more'),
-                ),
-            ],
+    return AppPage(
+      title: 'Search walks',
+      body: RefreshIndicator(
+        onRefresh: () => _runSearch(reset: true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.page,
+            AppSpace.sm,
+            AppSpace.page,
+            AppSpace.xxl,
           ),
+          children: [
+            _buildSearchBox(theme, isDark, activeFilterCount),
+            const SizedBox(height: 12),
+            _buildSuggestionList(theme),
+            const SizedBox(height: 16),
+            _buildHistorySection(theme),
+            const SizedBox(height: 16),
+            _buildPopularTagsSection(theme),
+            const SizedBox(height: 16),
+            _buildSavedFiltersSection(theme),
+            const SizedBox(height: 32),
+            _buildResultHeader(theme),
+            const SizedBox(height: 12),
+            _buildResults(theme, isDark),
+            const SizedBox(height: 32),
+            if (_hasMore)
+              OutlinedButton.icon(
+                onPressed: _isLoadingMore
+                    ? null
+                    : () => _runSearch(reset: false),
+                icon: _isLoadingMore
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.expand_more),
+                label: Text(_isLoadingMore ? 'Loading more…' : 'Load more'),
+              ),
+          ],
         ),
       ),
     );
@@ -725,14 +760,6 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Find a walk that matches your vibe',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: isDark ? Colors.white : kTextPrimary,
-          ),
-        ),
-        const SizedBox(height: 12),
         TextField(
           controller: _searchController,
           focusNode: _searchFocus,
@@ -768,7 +795,7 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: theme.colorScheme.error,
+                              color: AppPalette.coral,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             constraints: const BoxConstraints(minWidth: 18),
@@ -778,9 +805,9 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
                                   ? '9+'
                                   : '$activeFilterCount',
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppPalette.ink,
                                 fontSize: 10,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),
@@ -794,22 +821,13 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
                 ),
               ],
             ),
-            filled: true,
-            fillColor: isDark ? Colors.white12 : Colors.white,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(20),
-              borderSide: BorderSide.none,
-            ),
           ),
         ),
-        const SizedBox(height: 12),
-        FilledButton.tonalIcon(
+        const SizedBox(height: AppSpace.md),
+        OutlinedButton.icon(
           onPressed: () => _showInviteCodeDialog(context, theme),
           icon: const Icon(Icons.lock_open_rounded, size: 20),
-          label: const Text('Enter invite code'),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(double.infinity, 48),
-          ),
+          label: const Text('Have an invite code?'),
         ),
       ],
     );
@@ -858,9 +876,8 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
           children: [
             Text(
               'Recent searches',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              textScaler: AppText.headlineScaler(context),
+              style: AppText.display(20, color: AppPalette.of(context).text),
             ),
             TextButton(
               onPressed: () async {
@@ -895,18 +912,7 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Popular tags',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Browse walks by popular categories',
-          style: theme.textTheme.bodySmall,
-        ),
-        const SizedBox(height: 12),
+        const SectionHeader(title: 'Browse by tag'),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -940,16 +946,11 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const SectionHeader(title: 'Saved filters'),
           Text(
-            'Saved filters',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Save your favorite combinations to re-use them later. Tap the bookmark button to save one.',
-            style: theme.textTheme.bodySmall,
+            'Open filters (the sliders button in the search box) and tap the '
+            'bookmark to save a set you use often.',
+            style: AppText.body(14, color: AppPalette.of(context).textMuted),
           ),
         ],
       );
@@ -958,13 +959,7 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Saved filters',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
+        const SectionHeader(title: 'Saved filters'),
         SizedBox(
           height: 48,
           child: ListView.separated(
@@ -993,9 +988,8 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
       children: [
         Text(
           'Results',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+          textScaler: AppText.headlineScaler(context),
+          style: AppText.display(26, color: AppPalette.of(context).text),
         ),
         if (_isLoading)
           const SizedBox(
@@ -1004,7 +998,7 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
             child: CircularProgressIndicator(strokeWidth: 2),
           )
         else
-          Text('$total walks', style: theme.textTheme.bodyMedium),
+          PillLabel(text: '$total WALK${total == 1 ? '' : 'S'}'),
       ],
     );
   }
@@ -1018,10 +1012,8 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
             margin: const EdgeInsets.only(bottom: 16),
             height: 110,
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest.withAlpha(
-                isDark ? 80 : 200,
-              ),
-              borderRadius: BorderRadius.circular(20),
+              color: AppPalette.of(context).surfaceMuted,
+              borderRadius: BorderRadius.circular(AppSpace.radiusCard),
             ),
           ),
         ),
@@ -1047,27 +1039,23 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
     }
 
     if (_results.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: getSurfaceColor(isDark),
-          borderRadius: BorderRadius.circular(24),
-        ),
+      final p = AppPalette.of(context);
+      return AppCard(
         child: Column(
           children: [
-            Icon(Icons.search_off, size: 48, color: theme.dividerColor),
-            const SizedBox(height: 12),
+            Icon(Icons.search_off_rounded, size: 44, color: p.textMuted),
+            const SizedBox(height: AppSpace.md),
             Text(
-              'No walks match those filters yet.',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Try widening the date range or removing one of the tags.',
+              'No walks match yet',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
+              textScaler: AppText.headlineScaler(context),
+              style: AppText.display(22, color: p.text),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            Text(
+              'Try a wider date range or remove a tag.',
+              textAlign: TextAlign.center,
+              style: AppText.body(15, color: p.textMuted),
             ),
           ],
         ),
@@ -1082,6 +1070,7 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
               child: _WalkSearchResultCard(
                 event: event,
                 dateFormat: _dateFormat,
+                onOpen: () => _openWalk(event),
               ),
             ),
           )
@@ -1095,183 +1084,135 @@ class _WalkSearchScreenState extends State<WalkSearchScreen> {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? Colors.teal.shade100 : Colors.transparent,
-          border: Border.all(
-            color: selected ? Colors.teal : Colors.grey.shade400,
-            width: 1,
-          ),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.teal : Colors.grey.shade700,
-          ),
-        ),
-      ),
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) => onTap(),
     );
   }
 }
 
 class _WalkSearchResultCard extends StatelessWidget {
-  const _WalkSearchResultCard({required this.event, required this.dateFormat});
+  const _WalkSearchResultCard({
+    required this.event,
+    required this.dateFormat,
+    required this.onOpen,
+  });
 
   final WalkEvent event;
   final DateFormat dateFormat;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final showExperience =
         event.experienceLevel.isNotEmpty &&
         event.experienceLevel.toLowerCase() != 'all levels';
 
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => EventDetailsScreen(
-              event: event,
-              onToggleJoin: (_) {},
-              onToggleInterested: (_) {},
-              onCancelHosted: (_) {},
-            ),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: getSurfaceColor(isDark),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: isDark ? Colors.white10 : Colors.black.withAlpha(12),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        event.title,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        dateFormat.format(event.dateTime),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.textTheme.bodySmall?.color,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                _buildVisibilityChip(theme),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                _buildInfoChip(Icons.place_outlined, event.city ?? 'City TBA'),
-                _buildInfoChip(
-                  Icons.directions_walk,
-                  '${event.distanceKm.toStringAsFixed(1)} km',
-                ),
-                _buildInfoChip(Icons.speed, event.pace),
-                _buildInfoChip(Icons.groups_2_outlined, event.gender),
-                if (event.comfortLevel != null)
-                  _buildInfoChip(Icons.mood, event.comfortLevel!),
-                if (showExperience)
-                  _buildInfoChip(Icons.school, event.experienceLevel),
-                ...event.tags.map(
-                  (tag) => Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      border: Border.all(color: Colors.grey.shade400, width: 1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      tag,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey.shade700,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoChip(IconData icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        border: Border.all(color: Colors.grey.shade400, width: 1),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    final p = AppPalette.of(context);
+    return AppCard(
+      onTap: onOpen,
+      padding: const EdgeInsets.all(AppSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: Colors.grey.shade700),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade700,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      event.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.body(
+                        17,
+                        color: p.text,
+                        weight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      dateFormat.format(event.dateTime),
+                      style: AppText.body(14, color: p.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpace.sm),
+              _buildVisibilityChip(theme),
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if ((event.city ?? '').isNotEmpty)
+                _buildInfoChip(Icons.place_outlined, event.city!),
+              _buildInfoChip(
+                Icons.straighten_rounded,
+                '${event.distanceKm.toStringAsFixed(1)} km',
+              ),
+              _buildInfoChip(Icons.speed_rounded, event.pace),
+              _buildInfoChip(Icons.groups_2_outlined, event.gender),
+              if (event.comfortLevel != null)
+                _buildInfoChip(Icons.mood_rounded, event.comfortLevel!),
+              if (showExperience)
+                _buildInfoChip(Icons.school_rounded, event.experienceLevel),
+              for (final tag in event.tags) _buildInfoChip(null, tag),
+            ],
           ),
         ],
       ),
     );
   }
 
+  Widget _buildInfoChip(IconData? icon, String label) {
+    return Builder(
+      builder: (context) {
+        final p = AppPalette.of(context);
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: p.surfaceMuted,
+            borderRadius: BorderRadius.circular(AppSpace.radiusPill),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 15, color: p.textMuted),
+                const SizedBox(width: 4),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.body(
+                    13,
+                    color: p.text,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildVisibilityChip(ThemeData theme) {
     final isPrivate = event.visibility == 'private';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: isPrivate ? kSecondaryCorall : kPrimaryTeal,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        isPrivate ? 'Private' : 'Open',
-        style: theme.textTheme.labelSmall?.copyWith(color: Colors.white),
-      ),
+    return PillLabel(
+      text: isPrivate ? 'PRIVATE' : 'OPEN',
+      background: isPrivate ? AppPalette.coral : AppPalette.lime,
     );
   }
 }
@@ -1670,28 +1611,11 @@ class _FilterModalState extends State<_FilterModal> {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? Colors.teal.shade100 : Colors.transparent,
-          border: Border.all(
-            color: selected ? Colors.teal : Colors.grey.shade400,
-            width: 1,
-          ),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.teal : Colors.grey.shade700,
-          ),
-        ),
-      ),
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) => onTap(),
     );
   }
 }

@@ -8,6 +8,9 @@ import '../models/analytics_summary.dart';
 import '../services/analytics_service.dart';
 import '../services/friend_profile_service.dart';
 import '../services/friends_service.dart';
+import '../theme/app_palette.dart';
+import '../theme/app_theme.dart';
+import '../widgets/ui/ui_kit.dart';
 
 class AnalyticsScreen extends StatefulWidget {
   const AnalyticsScreen({super.key});
@@ -117,11 +120,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Analytics'),
-      ),
+    final p = AppPalette.of(context);
+    return AppPage(
+      title: 'Analytics',
+      subtitle:
+          '${_rangeFormat.format(_range.start)} – '
+          '${_rangeFormat.format(_range.end)}',
       body: FutureBuilder<MyAnalyticsSummary>(
         future: _mySummaryFuture,
         builder: (context, snapshot) {
@@ -131,21 +135,27 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           if (snapshot.hasError) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(AppSpace.page),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline, size: 36, color: Colors.red),
-                    const SizedBox(height: 12),
                     Text(
-                      'Something went wrong while loading analytics.',
-                      style: theme.textTheme.bodyMedium,
+                      "Couldn't load your stats",
                       textAlign: TextAlign.center,
+                      textScaler: AppText.headlineScaler(context),
+                      style: AppText.display(22, color: p.text),
                     ),
-                    const SizedBox(height: 12),
-                    FilledButton(
+                    const SizedBox(height: AppSpace.sm),
+                    Text(
+                      'Check your connection and try again.',
+                      textAlign: TextAlign.center,
+                      style: AppText.body(15, color: p.textMuted),
+                    ),
+                    const SizedBox(height: AppSpace.lg),
+                    PillButton(
+                      label: 'Try again',
+                      dark: false,
                       onPressed: _refreshMySummary,
-                      child: const Text('Retry'),
                     ),
                   ],
                 ),
@@ -153,7 +163,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             );
           }
 
-          final summary = snapshot.data ??
+          final summary =
+              snapshot.data ??
               const MyAnalyticsSummary(
                 totalWalks: 0,
                 totalDistanceKm: 0,
@@ -165,20 +176,23 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               );
 
           return RefreshIndicator(
-            onRefresh: () async {
-              _refreshMySummary();
-            },
+            onRefresh: () async => _refreshMySummary(),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.page,
+                AppSpace.sm,
+                AppSpace.page,
+                AppSpace.xxl,
+              ),
               children: [
-                _buildDateRangeSection(theme),
-                const SizedBox(height: 16),
-                _buildMyStatsCard(theme, summary),
-                const SizedBox(height: 16),
-                _buildCharts(theme, summary),
-                const SizedBox(height: 24),
-                _buildComparisonSection(theme, summary),
+                _buildDateRangeSection(),
+                const SizedBox(height: AppSpace.xl),
+                _buildMyStatsCard(summary),
+                const SizedBox(height: AppSpace.xl),
+                _buildCharts(summary),
+                const SizedBox(height: AppSpace.xl),
+                _buildComparisonSection(summary),
               ],
             ),
           );
@@ -187,279 +201,213 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     );
   }
 
-  Widget _buildDateRangeSection(ThemeData theme) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isSmallScreen = screenWidth < 600;
-    
-    return Card(
-      child: Padding(
-        padding: EdgeInsets.all(screenWidth > 600 ? 16.0 : 12.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Date range',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: AnalyticsPreset.values.map((preset) {
-                final label = _presetLabel(preset);
-                return ChoiceChip(
-                  label: Text(label),
-                  selected: _preset == preset,
-                  onSelected: (_) {
-                    if (preset == AnalyticsPreset.custom) {
-                      _pickCustomRange();
-                    } else {
-                      _onPresetSelected(preset);
-                    }
-                  },
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 12),
-            isSmallScreen
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${_rangeFormat.format(_range.start)} → ${_rangeFormat.format(_range.end)}',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton.icon(
-                        onPressed: _pickCustomRange,
-                        icon: const Icon(Icons.date_range),
-                        label: const Text('Custom range'),
-                      ),
-                    ],
-                  )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${_rangeFormat.format(_range.start)} → ${_rangeFormat.format(_range.end)}',
-                          style: theme.textTheme.bodyMedium,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: _pickCustomRange,
-                        icon: const Icon(Icons.date_range),
-                        label: const Text('Custom range'),
-                      ),
-                    ],
-                  ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMyStatsCard(ThemeData theme, MyAnalyticsSummary summary) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final cardPadding = screenWidth > 600 ? 16.0 : 12.0;
-    final spacing = screenWidth > 600 ? 12.0 : 8.0;
-    
-    return Card(
-      child: Padding(
-        padding: EdgeInsets.all(cardPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'My stats',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: spacing,
-              runSpacing: spacing,
-              children: [
-                _StatTile(
-                  label: 'Total walks',
-                  value: summary.totalWalks.toString(),
-                  icon: Icons.directions_walk,
-                ),
-                _StatTile(
-                  label: 'Distance',
-                  value: _formatDistance(summary.totalDistanceKm),
-                  icon: Icons.route,
-                ),
-                _StatTile(
-                  label: 'Time',
-                  value: _formatMinutes(summary.totalMinutes),
-                  icon: Icons.timer,
-                ),
-                _StatTile(
-                  label: 'Avg pace',
-                  value: _formatPace(summary.averagePaceMinutesPerKm),
-                  icon: Icons.speed,
-                ),
-                _StatTile(
-                  label: 'Avg speed',
-                  value: _formatSpeed(summary.averageSpeedKmh),
-                  icon: Icons.directions_run,
-                ),
-                _StatTile(
-                  label: 'Max speed',
-                  value: _formatSpeed(summary.maxSpeedKmh),
-                  icon: Icons.bolt,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCharts(ThemeData theme, MyAnalyticsSummary summary) {
-    final buckets = summary.dailyBuckets;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final cardPadding = screenWidth > 600 ? 16.0 : 12.0;
-    
-    return Column(
+  /// Presets as chips; "Custom" opens the date-range picker.
+  Widget _buildDateRangeSection() {
+    return Wrap(
+      spacing: AppSpace.sm,
+      runSpacing: AppSpace.sm,
       children: [
-        Card(
-          child: Padding(
-            padding: EdgeInsets.all(cardPadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        for (final preset in AnalyticsPreset.values)
+          ChoiceChip(
+            label: Text(_presetLabel(preset)),
+            selected: _preset == preset,
+            showCheckmark: false,
+            onSelected: (_) {
+              if (preset == AnalyticsPreset.custom) {
+                _pickCustomRange();
+              } else {
+                _onPresetSelected(preset);
+              }
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _buildMyStatsCard(MyAnalyticsSummary summary) {
+    final tiles = [
+      _StatTile(
+        label: 'Walks',
+        value: summary.totalWalks.toString(),
+        color: AppPalette.lime,
+      ),
+      _StatTile(
+        label: 'Distance',
+        value: _formatDistance(summary.totalDistanceKm),
+        color: AppPalette.coral,
+      ),
+      _StatTile(
+        label: 'Time walking',
+        value: _formatMinutes(summary.totalMinutes),
+        color: AppPalette.blue,
+      ),
+      _StatTile(
+        label: 'Average pace',
+        value: _formatPace(summary.averagePaceMinutesPerKm),
+        color: AppPalette.teal,
+      ),
+      _StatTile(
+        label: 'Average speed',
+        value: _formatSpeed(summary.averageSpeedKmh),
+        color: AppPalette.peach,
+      ),
+      _StatTile(
+        label: 'Top speed',
+        value: _formatSpeed(summary.maxSpeedKmh),
+        color: AppPalette.blue.withValues(alpha: 0.55),
+      ),
+    ];
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Your stats'),
+        LayoutBuilder(
+          builder: (context, c) {
+            const gap = AppSpace.md;
+            var width = (c.maxWidth - gap) / 2;
+            if (width < 140 * scale) width = c.maxWidth;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
               children: [
-                Text(
-                  'Distance over time',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 16),
-                _AnalyticsBarChart(
-                  buckets: buckets,
-                  valueBuilder: (bucket) => bucket.distanceKm,
-                  valueFormatter: _formatDistance,
-                ),
+                for (final t in tiles) SizedBox(width: width, child: t),
               ],
-            ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCharts(MyAnalyticsSummary summary) {
+    final buckets = summary.dailyBuckets;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Distance per day'),
+        AppCard(
+          child: _AnalyticsBarChart(
+            buckets: buckets,
+            color: AppPalette.lime,
+            valueBuilder: (bucket) => bucket.distanceKm,
+            valueFormatter: (v) => v.toStringAsFixed(1),
           ),
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: EdgeInsets.all(cardPadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Walk count per day',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 16),
-                _AnalyticsBarChart(
-                  buckets: buckets,
-                  valueBuilder: (bucket) => bucket.walkCount.toDouble(),
-                  valueFormatter: (value) => value.toStringAsFixed(0),
-                ),
-              ],
-            ),
+        const SizedBox(height: AppSpace.xl),
+        const SectionHeader(title: 'Walks per day'),
+        AppCard(
+          child: _AnalyticsBarChart(
+            buckets: buckets,
+            color: AppPalette.blue,
+            valueBuilder: (bucket) => bucket.walkCount.toDouble(),
+            valueFormatter: (value) => value.toStringAsFixed(0),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildComparisonSection(ThemeData theme, MyAnalyticsSummary mySummary) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final cardPadding = screenWidth > 600 ? 16.0 : 12.0;
-    
-    return Card(
-      child: Padding(
-        padding: EdgeInsets.all(cardPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Social comparison',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            if (_loadingFriends)
-              const LinearProgressIndicator()
-            else if (_friends.isEmpty)
-              Text(
-                'Add friends to compare your progress.',
-                style: theme.textTheme.bodyMedium,
-              )
-            else
-              DropdownButtonFormField<String>(
-                initialValue: _selectedFriendId,
-                items: _friends
-                    .map(
-                      (option) => DropdownMenuItem<String>(
-                        value: option.uid,
-                        child: Text(option.displayName),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  setState(() {
-                    _selectedFriendId = value;
-                  });
-                  if (value != null) {
-                    _refreshFriendSummary(value);
-                  }
-                },
-                decoration: const InputDecoration(
-                  labelText: 'Compare with',
-                ),
-              ),
-            if (_selectedFriendId != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: FutureBuilder<FriendAnalyticsSummary>(
-                  future: _friendSummaryFuture,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (snapshot.hasError) {
-                      return Text(
-                        'Unable to load comparison data right now.',
-                        style: theme.textTheme.bodyMedium?.copyWith(color: Colors.red),
-                      );
-                    }
-                    final friendSummary = snapshot.data;
-                    if (friendSummary == null || !friendSummary.hasData) {
-                      return const Text('No shared data for this friend yet.');
-                    }
-                    return Column(
-                      children: [
-                        _ComparisonRow(
-                          label: 'Distance',
-                          myValue: _formatDistance(mySummary.totalDistanceKm),
-                          friendValue: _formatDistance(friendSummary.totalDistanceKm),
+  Widget _buildComparisonSection(MyAnalyticsSummary mySummary) {
+    final p = AppPalette.of(context);
+    String? friendName;
+    for (final f in _friends) {
+      if (f.uid == _selectedFriendId) friendName = f.displayName;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Compare with a friend'),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_loadingFriends)
+                const LinearProgressIndicator()
+              else if (_friends.isEmpty)
+                Text(
+                  'Add friends to compare your progress.',
+                  style: AppText.body(15, color: p.textMuted),
+                )
+              else
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedFriendId,
+                  isExpanded: true,
+                  items: _friends
+                      .map(
+                        (option) => DropdownMenuItem<String>(
+                          value: option.uid,
+                          child: Text(
+                            option.displayName,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        _ComparisonRow(
-                          label: 'Walks',
-                          myValue: mySummary.totalWalks.toString(),
-                          friendValue: friendSummary.totalWalks.toString(),
-                        ),
-                        _ComparisonRow(
-                          label: 'Avg pace',
-                          myValue: _formatPace(mySummary.averagePaceMinutesPerKm),
-                          friendValue: _formatPace(friendSummary.averagePaceMinutesPerKm),
-                        ),
-                      ],
-                    );
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    setState(() => _selectedFriendId = value);
+                    if (value != null) _refreshFriendSummary(value);
                   },
+                  decoration: const InputDecoration(labelText: 'Friend'),
                 ),
-              ),
-          ],
+              if (_selectedFriendId != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpace.lg),
+                  child: FutureBuilder<FriendAnalyticsSummary>(
+                    future: _friendSummaryFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (snapshot.hasError) {
+                        return Text(
+                          "Couldn't load the comparison right now.",
+                          style: AppText.body(15, color: p.textMuted),
+                        );
+                      }
+                      final friendSummary = snapshot.data;
+                      if (friendSummary == null || !friendSummary.hasData) {
+                        return Text(
+                          'No walks to compare for this friend yet.',
+                          style: AppText.body(15, color: p.textMuted),
+                        );
+                      }
+                      final them = friendName ?? 'Friend';
+                      return Column(
+                        children: [
+                          _ComparisonRow(
+                            label: 'Distance',
+                            friendLabel: them,
+                            myValue: _formatDistance(mySummary.totalDistanceKm),
+                            friendValue: _formatDistance(
+                              friendSummary.totalDistanceKm,
+                            ),
+                          ),
+                          _ComparisonRow(
+                            label: 'Walks',
+                            friendLabel: them,
+                            myValue: mySummary.totalWalks.toString(),
+                            friendValue: friendSummary.totalWalks.toString(),
+                          ),
+                          _ComparisonRow(
+                            label: 'Average pace',
+                            friendLabel: them,
+                            myValue: _formatPace(
+                              mySummary.averagePaceMinutesPerKm,
+                            ),
+                            friendValue: _formatPace(
+                              friendSummary.averagePaceMinutesPerKm,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -485,7 +433,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         final end = DateTime(now.year, now.month, 0, 23, 59, 59, 999);
         return DateTimeRange(start: start, end: end);
       case AnalyticsPreset.custom:
-        return DateTimeRange(start: todayStart.subtract(const Duration(days: 6)), end: _endOfDay(todayStart));
+        return DateTimeRange(
+          start: todayStart.subtract(const Duration(days: 6)),
+          end: _endOfDay(todayStart),
+        );
     }
   }
 
@@ -517,60 +468,62 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   }
 
   String _formatPace(double? pace) {
-    if (pace == null || pace.isNaN || pace.isInfinite) return '--';
-    return '${pace.toStringAsFixed(1)} min/km';
+    if (pace == null || pace.isNaN || pace.isInfinite || pace <= 0) {
+      return '–';
+    }
+    var minutes = pace.floor();
+    var seconds = ((pace - minutes) * 60).round();
+    if (seconds == 60) {
+      minutes += 1;
+      seconds = 0;
+    }
+    return '$minutes:${seconds.toString().padLeft(2, '0')} /km';
   }
 
   String _formatSpeed(double? speed) {
-    if (speed == null || speed.isNaN || speed.isInfinite) return '--';
+    if (speed == null || speed.isNaN || speed.isInfinite) return '–';
     return '${speed.toStringAsFixed(1)} km/h';
   }
 
-  DateTime _endOfDay(DateTime date) => DateTime(date.year, date.month, date.day, 23, 59, 59, 999);
+  DateTime _endOfDay(DateTime date) =>
+      DateTime(date.year, date.month, date.day, 23, 59, 59, 999);
 }
 
 class _StatTile extends StatelessWidget {
   const _StatTile({
     required this.label,
     required this.value,
-    required this.icon,
+    required this.color,
   });
 
   final String label;
   final String value;
-  final IconData icon;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final screenWidth = MediaQuery.of(context).size.width;
-    // Responsive width: 2 columns on small screens, 3 on larger
-    final tileWidth = screenWidth > 600 ? (screenWidth - 80) / 3 : (screenWidth - 64) / 2;
-    
-    return SizedBox(
-      width: tileWidth,
-      child: Row(
+    return AppCard(
+      color: color,
+      padding: const EdgeInsets.all(16),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: theme.colorScheme.primary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  label,
-                  style: theme.textTheme.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              textScaler: AppText.headlineScaler(context),
+              style: AppText.display(26, color: AppPalette.ink),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: AppText.body(
+              14,
+              color: AppPalette.ink,
+              weight: FontWeight.w700,
             ),
           ),
         ],
@@ -582,79 +535,81 @@ class _StatTile extends StatelessWidget {
 class _AnalyticsBarChart extends StatelessWidget {
   const _AnalyticsBarChart({
     required this.buckets,
+    required this.color,
     required this.valueBuilder,
     required this.valueFormatter,
   });
 
   final List<DailyAnalyticsBucket> buckets;
+  final Color color;
   final double Function(DailyAnalyticsBucket) valueBuilder;
   final String Function(double) valueFormatter;
 
   @override
   Widget build(BuildContext context) {
-    if (buckets.isEmpty) {
-      return const Text('No data yet.');
-    }
-
+    final p = AppPalette.of(context);
     final values = buckets.map(valueBuilder).toList();
     final maxValue = values.fold<double>(0, math.max);
-    if (maxValue <= 0) {
-      return const Text('No data yet.');
+    if (buckets.isEmpty || maxValue <= 0) {
+      return Text(
+        'No walks in this period yet.',
+        style: AppText.body(15, color: p.textMuted),
+      );
     }
 
-    final screenHeight = MediaQuery.of(context).size.height;
-    final screenWidth = MediaQuery.of(context).size.width;
-    // Responsive chart height based on screen size
-    final chartHeight = (screenHeight * 0.25).clamp(150.0, 200.0);
-    final maxBarHeight = chartHeight - 60; // Reserve space for labels
-    final barWidth = screenWidth > 600 ? 32.0 : 24.0;
-    final spacing = screenWidth > 600 ? 12.0 : 8.0;
+    // Label text is kept small and unscaled so the chart keeps its shape.
+    final labelStyle = AppText.body(
+      11,
+      color: p.textMuted,
+      weight: FontWeight.w700,
+    );
+    const chartHeight = 170.0;
+    const maxBarHeight = chartHeight - 52; // room for value + day labels
+    const barWidth = 24.0;
 
     return SizedBox(
       height: chartHeight,
-      child: Scrollbar(
+      child: MediaQuery.withNoTextScaling(
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: buckets.length,
-          separatorBuilder: (context, index) => SizedBox(width: spacing),
+          separatorBuilder: (context, index) =>
+              const SizedBox(width: AppSpace.sm),
           itemBuilder: (context, index) {
             final bucket = buckets[index];
             final value = values[index];
-            final heightFactor = value / maxValue;
             final showLabel = buckets.length <= 10 || index.isEven;
-            return Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Flexible(
-                  child: Text(
-                    valueFormatter(value),
-                    style: Theme.of(context).textTheme.labelSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  width: barWidth,
-                  height: maxBarHeight * heightFactor,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(6),
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                if (showLabel)
-                  SizedBox(
-                    width: barWidth + 8,
-                    child: Text(
-                      bucket.label,
-                      style: Theme.of(context).textTheme.labelSmall,
+            return SizedBox(
+              width: barWidth + 8,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (value > 0)
+                    Text(
+                      valueFormatter(value),
+                      style: labelStyle,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.clip,
+                    ),
+                  const SizedBox(height: 4),
+                  Container(
+                    width: barWidth,
+                    height: math.max(4, maxBarHeight * value / maxValue),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      color: value > 0 ? color : p.surfaceMuted,
                     ),
                   ),
-              ],
+                  const SizedBox(height: 6),
+                  Text(
+                    showLabel ? bucket.label : '',
+                    style: labelStyle,
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
             );
           },
         ),
@@ -666,56 +621,47 @@ class _AnalyticsBarChart extends StatelessWidget {
 class _ComparisonRow extends StatelessWidget {
   const _ComparisonRow({
     required this.label,
+    required this.friendLabel,
     required this.myValue,
     required this.friendValue,
   });
 
   final String label;
+  final String friendLabel;
   final String myValue;
   final String friendValue;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final screenWidth = MediaQuery.of(context).size.width;
-    final spacing = screenWidth > 600 ? 12.0 : 8.0;
-    
+    final p = AppPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: theme.textTheme.bodyMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          Text(
+            label,
+            style: AppText.body(14, color: p.text, weight: FontWeight.w800),
+          ),
+          const SizedBox(height: AppSpace.xs),
+          Row(
+            children: [
+              Expanded(
+                child: _ComparisonValueTile(
+                  label: 'You',
+                  value: myValue,
+                  color: AppPalette.lime,
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _ComparisonValueTile(
-                        label: 'You',
-                        value: myValue,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                    SizedBox(width: spacing),
-                    Expanded(
-                      child: _ComparisonValueTile(
-                        label: 'Friend',
-                        value: friendValue,
-                        color: theme.colorScheme.secondary,
-                      ),
-                    ),
-                  ],
+              ),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: _ComparisonValueTile(
+                  label: friendLabel,
+                  value: friendValue,
+                  color: AppPalette.blue,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
@@ -736,30 +682,36 @@ class _ComparisonValueTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final padding = screenWidth > 600 ? 12.0 : 8.0;
-    
     return Container(
-      padding: EdgeInsets.all(padding),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(16),
+        color: color,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.labelMedium,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: AppText.body(
+              12,
+              color: AppPalette.ink,
+              weight: FontWeight.w700,
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: AppText.body(
+                17,
+                color: AppPalette.ink,
+                weight: FontWeight.w800,
+              ),
+            ),
           ),
         ],
       ),
@@ -767,10 +719,4 @@ class _ComparisonValueTile extends StatelessWidget {
   }
 }
 
-enum AnalyticsPreset {
-  last7Days,
-  last30Days,
-  thisMonth,
-  lastMonth,
-  custom,
-}
+enum AnalyticsPreset { last7Days, last30Days, thisMonth, lastMonth, custom }
