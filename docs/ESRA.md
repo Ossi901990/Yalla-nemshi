@@ -115,8 +115,10 @@ All the steps to turn these on are written down in `HANDOFF.md`, in the section
    differently); that's fixed now.
 5. **New look for the smaller screens** (in progress): Settings, Notifications, Edit
    profile and the Friends pages are done. Buttons, switches, pop-ups and the date
-   and time pickers now match the new style everywhere. Still to do: login and sign
-   up, the review page, the live walk page, search, stats, badges and the legal pages.
+   and time pickers now match the new style everywhere. Log in, sign up, the review
+   page and the live walk page are done too. (We removed the Microsoft, Apple and
+   Facebook log-in buttons because they didn't work yet; Google log-in stays.) Still to
+   do: search, stats, badges and the legal pages.
 6. **Quick re-checks:** notifications, profile changes, hidden photo buttons.
 7. **Test GPS tracking on a real phone** (now possible!).
 8. Decide what blocking should do for **walks** (for example, hide your walks from

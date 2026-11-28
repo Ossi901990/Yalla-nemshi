@@ -241,8 +241,18 @@ bundled JDK 21 for that shell:
   they're checked on the phone, not in the grid. 1,478 tests total.
 - **Lesson:** a dark (ink) `PillButton` disappears on dark backgrounds; use
   `dark: false` (lime) for main actions on page backgrounds / bottom bars.
-- **Next:** batch 2 (Login, Sign up, Forgot password, Review walk, Active walk), batch 3
-  (Walk search, Analytics, Badges / leaderboards, Safety tips, Privacy, Terms).
+- **Batch 2 done:**
+  - Log in / Sign up / Forgot password on a shared `AuthFrame`
+    (`lib/widgets/auth_frame.dart`): brand on an ink page, form in a themed card.
+    **Removed the Microsoft / Apple / Facebook buttons** (they only said "coming
+    soon"); Google stays. Sign up now shows a spinner and can't be tapped twice.
+  - Review walk: the text box said "optional" but the form demanded 10+ characters;
+    rules allow no text, so it's really optional now (max 500). Coral stars.
+  - Live walk (`active_walk_screen.dart`): ink page, lime LIVE label and distance card,
+    walker badges (Here / On the way / Left). Removed developer leftovers ("Phase 3" /
+    "coming soon" notes, disabled Pause button, always-empty Steps counter).
+- **Next:** batch 3 (Walk search, Analytics, Badges / leaderboards, Safety tips, Privacy,
+  Terms).
 
 ### Chat redesigned, branch `design/chat` (2026-11-26, merged into `main`)
 
