@@ -223,6 +223,27 @@ bundled JDK 21 for that shell:
 - **All main screens are redesigned** (Home, Walks + map, Create walk, Walk details, Profile, My calendar, Chat). Still old style: smaller screens (settings, friends, notifications, edit profile, badges, analytics, login), date/time pickers and the invite card. After that, switch the default theme to System and move to `package:material_ui`. Then switch the default to System and move from
   `package:flutter/material.dart` to `package:material_ui`.
 
+### Smaller screens, branch `design/small-screens` (2026-11-28, in progress, not merged)
+
+- **Theme-level styling** (`lib/theme/app_theme.dart`): buttons (elevated / outlined /
+  text), text fields, switches, checkboxes, radios, sliders, progress, list rows,
+  dividers, chips, tabs, dialogs, bottom sheets, popup menus, **date and time
+  pickers**. Screens not yet redesigned by hand pick this up automatically.
+- **New shared parts** (`ui_kit.dart`): `PageHeader` (round back + big title +
+  actions), `AppPage` (page frame with optional pinned bottom bar), `SettingsGroup`
+  (titled card of rows).
+- **Batch 1 done:** Settings (grouped cards, Light/Dark/System pills, slider value
+  pills, group chips, Privacy group), Notifications (coloured icons by kind,
+  highlighted unread, unread count), Edit profile (lime-ringed photo, chips, Save
+  pinned), Friends, Find friends, Friend profile (coloured stat tiles).
+- Tests: `test/small_screens_test.dart` (Settings, Notifications ± empty, Edit
+  profile, Find friends). Friends and Friend profile read Firestore on open, so
+  they're checked on the phone, not in the grid. 1,478 tests total.
+- **Lesson:** a dark (ink) `PillButton` disappears on dark backgrounds; use
+  `dark: false` (lime) for main actions on page backgrounds / bottom bars.
+- **Next:** batch 2 (Login, Sign up, Forgot password, Review walk, Active walk), batch 3
+  (Walk search, Analytics, Badges / leaderboards, Safety tips, Privacy, Terms).
+
 ### Chat redesigned, branch `design/chat` (2026-11-26, merged into `main`)
 
 - Shared `ChatView` (`lib/widgets/chat/chat_view.dart`, pure UI) for both the walk

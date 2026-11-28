@@ -113,11 +113,15 @@ All the steps to turn these on are written down in `HANDOFF.md`, in the section
    almost full. The first run on the phone showed an error box on the profile page
    that never appeared in the browser (phones handle whole numbers and decimals
    differently); that's fixed now.
-5. **Quick re-checks:** notifications, profile changes, hidden photo buttons.
-6. **Test GPS tracking on a real phone** (now possible!).
-7. Decide what blocking should do for **walks** (for example, hide your walks from
+5. **New look for the smaller screens** (in progress): Settings, Notifications, Edit
+   profile and the Friends pages are done. Buttons, switches, pop-ups and the date
+   and time pickers now match the new style everywhere. Still to do: login and sign
+   up, the review page, the live walk page, search, stats, badges and the legal pages.
+6. **Quick re-checks:** notifications, profile changes, hidden photo buttons.
+7. **Test GPS tracking on a real phone** (now possible!).
+8. Decide what blocking should do for **walks** (for example, hide your walks from
    people you blocked).
-8. Later:
+9. Later:
    - make the biggest screens' code simpler, so it's easier to change;
    - protect the Google Maps keys in the Google Cloud settings.
 
