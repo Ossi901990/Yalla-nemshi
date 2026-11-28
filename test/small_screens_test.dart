@@ -11,9 +11,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yalla_nemshi/models/app_notification.dart';
 import 'package:yalla_nemshi/models/user_profile.dart';
 import 'package:yalla_nemshi/screens/edit_profile_screen.dart';
+import 'package:yalla_nemshi/screens/forgot_password_screen.dart';
 import 'package:yalla_nemshi/screens/friend_search_screen.dart';
+import 'package:yalla_nemshi/screens/login_screen.dart';
 import 'package:yalla_nemshi/screens/notifications_screen.dart';
 import 'package:yalla_nemshi/screens/settings_screen.dart';
+import 'package:yalla_nemshi/screens/signup_screen.dart';
 import 'package:yalla_nemshi/services/notification_storage.dart';
 
 import 'support/layout_kit.dart';
@@ -74,6 +77,12 @@ Widget _screen(String state) {
           ],
       });
       return const NotificationsScreen();
+    case 'login':
+      return const LoginScreen();
+    case 'signup':
+      return const SignupScreen();
+    case 'forgot_password':
+      return const ForgotPasswordScreen();
     case 'friend_search':
       return const FriendSearchScreen();
     case 'edit_profile':
@@ -109,6 +118,9 @@ void main() {
       'notifications_empty',
       'edit_profile',
       'friend_search',
+      'login',
+      'signup',
+      'forgot_password',
     ],
     build: _screen,
     scroll: () => find.byType(Scrollable).first,
