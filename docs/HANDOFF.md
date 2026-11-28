@@ -63,6 +63,12 @@ next (see "Next up").
   ^6.1.0 → 6.3.0); `share_plus` 7 → 13 (old one compiled against Android 33; export
   code updated); `image` held below 4.6 (newer needs `archive` ≥ 4.1, but `pdf` caps it
   below 4.1).
+- **Phone-only bug found on first run (fixed 2026-11-28, `1f39ccb`):** Profile's
+  Lifetime section showed a red "type 'int' is not a subtype of type 'double?'" box. On
+  Android, Firestore returns whole numbers as `int`; on web every number is a JS double,
+  so `as double?` never failed there. **Rule: read Firestore numbers as
+  `(x as num?)?.toDouble()` / `.toInt()`, never `as double` / `as int`.** 17 reads fixed.
+  Always re-check new screens on the phone, not only on web.
 - Warning to fix later: `cloud_functions`, `firebase_storage`, `pedometer`, `share_plus`
   still apply the separate Kotlin plugin; a future Flutter will refuse that, so update
   them (Firebase packages → next major) when it's time.

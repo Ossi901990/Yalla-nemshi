@@ -110,7 +110,9 @@ All the steps to turn these on are written down in `HANDOFF.md`, in the section
 4. ✅ **The app now runs on a real phone** (plugged in by USB). The Android part of the
    app was set up for an older version of the tools and wouldn't build anymore, so we
    updated it. We also moved big temporary files from the C: drive to D: because C: was
-   almost full.
+   almost full. The first run on the phone showed an error box on the profile page
+   that never appeared in the browser (phones handle whole numbers and decimals
+   differently); that's fixed now.
 5. **Quick re-checks:** notifications, profile changes, hidden photo buttons.
 6. **Test GPS tracking on a real phone** (now possible!).
 7. Decide what blocking should do for **walks** (for example, hide your walks from
