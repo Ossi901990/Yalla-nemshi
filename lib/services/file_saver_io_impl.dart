@@ -10,15 +10,11 @@ Future<void> Function(Uint8List, String, String) createFileSaver() {
     final file = File('${tempDir.path}/$filename');
     await file.writeAsBytes(bytes, flush: true);
 
-    await Share.shareXFiles(
-      [
-        XFile(
-          file.path,
-          mimeType: mimeType,
-          name: filename,
-        ),
-      ],
-      subject: 'Walk export from Yalla Nemshi',
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: mimeType, name: filename)],
+        subject: 'Walk export from Yalla Nemshi',
+      ),
     );
   };
 }
