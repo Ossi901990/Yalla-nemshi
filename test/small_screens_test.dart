@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yalla_nemshi/models/app_notification.dart';
 import 'package:yalla_nemshi/models/user_profile.dart';
+import 'package:yalla_nemshi/models/walk_event.dart';
+import 'package:yalla_nemshi/screens/review_walk_screen.dart';
 import 'package:yalla_nemshi/screens/edit_profile_screen.dart';
 import 'package:yalla_nemshi/screens/forgot_password_screen.dart';
 import 'package:yalla_nemshi/screens/friend_search_screen.dart';
@@ -77,6 +79,22 @@ Widget _screen(String state) {
           ],
       });
       return const NotificationsScreen();
+    case 'review_walk':
+      return ReviewWalkScreen(
+        walk: WalkEvent(
+          id: 'w1',
+          firestoreId: 'w1',
+          hostUid: 'host1',
+          title: 'Riverside evening loop along the Miljacka to Vrelo Bosne',
+          dateTime: _now.subtract(const Duration(hours: 2)),
+          distanceKm: 4.5,
+          gender: 'Mixed',
+          pace: 'Easy',
+          meetingPlaceName: 'Wilsonovo šetalište, near the old tram stop',
+        ),
+        userId: 'me',
+        userName: 'Osaid',
+      );
     case 'login':
       return const LoginScreen();
     case 'signup':
@@ -121,6 +139,7 @@ void main() {
       'login',
       'signup',
       'forgot_password',
+      'review_walk',
     ],
     build: _screen,
     scroll: () => find.byType(Scrollable).first,

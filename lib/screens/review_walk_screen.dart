@@ -3,6 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/walk_event.dart';
 import '../services/review_service.dart';
 import '../services/crash_service.dart';
+import '../theme/app_palette.dart';
+import '../theme/app_theme.dart';
+import '../widgets/auth_frame.dart' show AuthError;
+import '../widgets/ui/ui_kit.dart';
 
 /// Custom exception for timeout errors
 class TimeoutException implements Exception {
@@ -96,10 +100,9 @@ class _ReviewWalkScreenState extends State<ReviewWalkScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Thank you for your review!'),
-          backgroundColor: const Color(0xFF00D97E),
-          duration: const Duration(seconds: 2),
+        const SnackBar(
+          content: Text('Thank you for your review!'),
+          duration: Duration(seconds: 2),
         ),
       );
 
@@ -127,280 +130,190 @@ class _ReviewWalkScreenState extends State<ReviewWalkScreen> {
   }
 
   String? _validateReview(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Please write a review';
-    }
-    if (value.trim().length < 10) {
-      return 'Review must be at least 10 characters';
-    }
-    if (value.length > 500) {
-      return 'Review must be less than 500 characters';
+    // Text is optional (the rules allow none); just keep it short.
+    if (value != null && value.length > 500) {
+      return 'Please keep it under 500 characters';
     }
     return null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final p = AppPalette.of(context);
+    final walk = widget.walk;
+    final place = (walk.meetingPlaceName ?? walk.city ?? '').trim();
+    final isHost = walk.hostUid == (widget.userId ?? _currentUidOrNull());
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Review Walk',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
+    return AppPage(
+      title: 'Review walk',
+      bottomBar: Container(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.page,
+          AppSpace.md,
+          AppSpace.page,
+          AppSpace.md,
         ),
-        backgroundColor: isDark
-            ? const Color(0xFF1B2624)
-            : const Color(0xFF1ABFC4),
-        elevation: 0,
-        centerTitle: true,
+        decoration: BoxDecoration(
+          color: p.background,
+          border: Border(top: BorderSide(color: p.border)),
+        ),
+        child: PillButton(
+          label: 'Submit review',
+          expand: true,
+          dark: false,
+          busy: _isLoading,
+          onPressed: _isLoading ? null : _submitReview,
+        ),
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Walk info card
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : Colors.grey.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.1)
-                        : Colors.grey.withValues(alpha: 0.2),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.walk.title,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.page,
+            AppSpace.sm,
+            AppSpace.page,
+            AppSpace.xxl,
+          ),
+          children: [
+            // ---- Which walk
+            AppCard(
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: const BoxDecoration(
+                      color: AppPalette.lime,
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(height: 8),
-                    Row(
+                    child: const Icon(
+                      Icons.directions_walk_rounded,
+                      color: AppPalette.ink,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.location_on, size: 16),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            widget.walk.city ?? 'Unknown location',
-                            style: theme.textTheme.bodySmall,
-                            overflow: TextOverflow.ellipsis,
+                        Text(
+                          walk.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.body(
+                            16,
+                            color: p.text,
+                            weight: FontWeight.w800,
                           ),
                         ),
+                        if (place.isNotEmpty)
+                          Text(
+                            place,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.body(13, color: p.textMuted),
+                          ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+            ),
+            const SizedBox(height: AppSpace.xl),
 
-              const SizedBox(height: 32),
-
-              // Rating section
+            // ---- Stars
+            Text(
+              'How was the walk?',
+              textScaler: AppText.headlineScaler(context),
+              style: AppText.display(26, color: p.text),
+            ),
+            if (!isHost) ...[
+              const SizedBox(height: AppSpace.xs),
               Text(
-                'How was the walk?',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              Center(
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(5, (index) {
-                        final starValue = index + 1;
-                        final isFilled = starValue <= _rating;
-                        return GestureDetector(
-                          onTap: () =>
-                              setState(() => _rating = starValue.toDouble()),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Icon(
-                              isFilled ? Icons.star : Icons.star_border,
-                              size: 40,
-                              color: isFilled
-                                  ? Colors.amber
-                                  : Colors.grey.shade400,
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _getRatingLabel(_rating.toInt()),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 32),
-
-              // Review text
-              Text(
-                'Tell us more (optional but appreciated)',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              Form(
-                key: _formKey,
-                child: Column(
-                  children: [
-                    TextFormField(
-                      controller: _reviewController,
-                      enabled: !_isLoading,
-                      validator: _validateReview,
-                      maxLines: 5,
-                      minLines: 3,
-                      maxLength: 500,
-                      decoration: InputDecoration(
-                        hintText:
-                            'Share your experience. What did you like? Any suggestions?',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(
-                            color: theme.primaryColor,
-                            width: 2,
-                          ),
-                        ),
-                        filled: true,
-                        fillColor: isDark
-                            ? Colors.white.withValues(alpha: 0.05)
-                            : Colors.grey.withValues(alpha: 0.05),
-                        errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Colors.red,
-                            width: 1.5,
-                          ),
-                        ),
-                        errorStyle: const TextStyle(color: Colors.red),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    if (_errorMessage != null) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.red.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: Colors.red.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.error_outline,
-                              color: Colors.red,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                _errorMessage!,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: Colors.red,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: FilledButton(
-                        onPressed: _isLoading ? null : _submitReview,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: theme.primaryColor,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: _isLoading
-                            ? SizedBox(
-                                height: 24,
-                                width: 24,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    theme.colorScheme.onPrimary,
-                                  ),
-                                ),
-                              )
-                            : Text(
-                                'Submit Review',
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Info box
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.blue.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.info, color: Colors.blue, size: 20),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Your review helps other walkers decide if this event is for them.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.blue.shade700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                'Your rating also counts towards the host’s rating.',
+                style: AppText.body(14, color: p.textMuted),
               ),
             ],
-          ),
+            const SizedBox(height: AppSpace.lg),
+            AppCard(
+              child: Column(
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var star = 1; star <= 5; star++)
+                          Semantics(
+                            button: true,
+                            selected: star <= _rating,
+                            label: '$star star${star == 1 ? '' : 's'}',
+                            excludeSemantics: true,
+                            child: IconButton(
+                              iconSize: 44,
+                              onPressed: _isLoading
+                                  ? null
+                                  : () => setState(
+                                      () => _rating = star.toDouble(),
+                                    ),
+                              icon: Icon(
+                                star <= _rating
+                                    ? Icons.star_rounded
+                                    : Icons.star_outline_rounded,
+                                color: star <= _rating
+                                    ? AppPalette.coral
+                                    : p.textMuted,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  PillLabel(
+                    text: _getRatingLabel(_rating.toInt()).toUpperCase(),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpace.xl),
+
+            // ---- Words
+            const SectionHeader(title: 'Anything to add?'),
+            TextFormField(
+              controller: _reviewController,
+              enabled: !_isLoading,
+              validator: _validateReview,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 500,
+              textCapitalization: TextCapitalization.sentences,
+              style: AppText.body(16, color: p.text),
+              decoration: const InputDecoration(
+                hintText: 'What did you like? Anything the host could improve?',
+              ),
+            ),
+            Text(
+              'Optional. Other walkers can read your review.',
+              style: AppText.body(13, color: p.textMuted),
+            ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: AppSpace.lg),
+              AuthError(_errorMessage!),
+            ],
+          ],
         ),
       ),
     );
+  }
+
+  /// Signed-in user, or null in tests (no Firebase).
+  String? _currentUidOrNull() {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
   }
 
   String _getRatingLabel(int rating) {
@@ -412,7 +325,7 @@ class _ReviewWalkScreenState extends State<ReviewWalkScreen> {
       case 3:
         return 'Good';
       case 4:
-        return 'Very Good';
+        return 'Very good';
       case 5:
         return 'Excellent';
       default:
