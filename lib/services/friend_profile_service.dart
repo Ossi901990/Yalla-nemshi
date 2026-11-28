@@ -51,7 +51,7 @@ class FriendProfileService {
     double? hostRating;
     try {
       final rating = await HostRatingService.instance.getHostRating(uid);
-      if ((rating['reviewCount'] as int? ?? 0) > 0) {
+      if (((rating['reviewCount'] as num?)?.toInt() ?? 0) > 0) {
         hostRating = (rating['rating'] as num?)?.toDouble();
       }
     } catch (_) {}

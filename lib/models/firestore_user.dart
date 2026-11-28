@@ -80,22 +80,24 @@ class FirestoreUser {
   factory FirestoreUser.fromMap(Map<String, dynamic> map) {
     return FirestoreUser(
       uid: map['uid'] as String? ?? '',
-        displayName: map['displayName'] as String? ?? '',
-        displayNameLower: (map['displayNameLower'] as String?) ??
+      displayName: map['displayName'] as String? ?? '',
+      displayNameLower:
+          (map['displayNameLower'] as String?) ??
           (map['displayName'] as String? ?? '').toLowerCase(),
       photoURL: map['photoURL'] as String?,
       bio: map['bio'] as String?,
-      age: map['age'] as int?,
+      age: (map['age'] as num?)?.toInt(),
       gender: map['gender'] as String?,
       createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      lastUpdated: (map['lastUpdated'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      walksJoined: map['walksJoined'] as int? ?? 0,
-      walksHosted: map['walksHosted'] as int? ?? 0,
+      lastUpdated:
+          (map['lastUpdated'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      walksJoined: (map['walksJoined'] as num?)?.toInt() ?? 0,
+      walksHosted: (map['walksHosted'] as num?)?.toInt() ?? 0,
       totalKm: (map['totalKm'] as num?)?.toDouble() ?? 0.0,
       profilePublic: map['profilePublic'] as bool? ?? true,
       monthlyDigestEnabled: map['monthlyDigestEnabled'] as bool? ?? false,
-      monthlyDigestUpdatedAt:
-          (map['monthlyDigestUpdatedAt'] as Timestamp?)?.toDate(),
+      monthlyDigestUpdatedAt: (map['monthlyDigestUpdatedAt'] as Timestamp?)
+          ?.toDate(),
       hideFromLeaderboards: map['hideFromLeaderboards'] as bool? ?? false,
     );
   }

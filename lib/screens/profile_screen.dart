@@ -449,8 +449,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
 
         final ratingData = snapshot.data!;
-        final rating = ratingData['rating'] as double? ?? 5.0;
-        final reviewCount = ratingData['reviewCount'] as int? ?? 0;
+        final rating = (ratingData['rating'] as num?)?.toDouble() ?? 5.0;
+        final reviewCount = (ratingData['reviewCount'] as num?)?.toInt() ?? 0;
         final tier = HostRatingService.getRatingTier(rating);
 
         // Only show if user has hosted at least one walk
@@ -542,10 +542,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
 
         final stats = snapshot.data ?? {};
-        final totalWalks = stats['totalWalksCompleted'] as int? ?? 0;
-        final totalDistance = stats['totalDistanceKm'] as double? ?? 0.0;
-        final totalSeconds = stats['totalDuration'] as int? ?? 0;
-        final avgDistance = stats['averageDistancePerWalk'] as double? ?? 0.0;
+        final totalWalks = (stats['totalWalksCompleted'] as num?)?.toInt() ?? 0;
+        final totalDistance =
+            (stats['totalDistanceKm'] as num?)?.toDouble() ?? 0.0;
+        final totalSeconds = (stats['totalDuration'] as num?)?.toInt() ?? 0;
+        final avgDistance =
+            (stats['averageDistancePerWalk'] as num?)?.toDouble() ?? 0.0;
 
         // Convert total seconds to hours:minutes
         final totalHours = totalSeconds ~/ 3600;
@@ -699,7 +701,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 final walk = walks[index];
                 final joinedAt =
                     walk['joinedAt'] as DateTime? ?? DateTime.now();
-                final distance = walk['distance'] as double? ?? 0.0;
+                final distance = (walk['distance'] as num?)?.toDouble() ?? 0.0;
                 final isLast = index == walks.length - 1;
 
                 return Column(

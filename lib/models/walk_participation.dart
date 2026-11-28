@@ -52,11 +52,11 @@ class WalkParticipation {
         fallbackStatus: data['status'],
       ),
       completedAt: (data['completedAt'] as Timestamp?)?.toDate(),  // CP-4
-      actualDurationMinutes: data['actualDurationMinutes'] as int?,  // CP-4
+      actualDurationMinutes: (data['actualDurationMinutes'] as num?)?.toInt(),  // CP-4
       completed: data['completed'] ?? false,
       actualDistanceKm: (data['actualDistanceKm'] as num?)?.toDouble(),
       actualDuration: data['actualDuration'] != null
-          ? Duration(seconds: data['actualDuration'] as int)
+          ? Duration(seconds: (data['actualDuration'] as num).toInt())
           : null,
       leftEarly: data['leftEarly'] ?? false,
       leftAt: (data['leftAt'] as Timestamp?)?.toDate(),
@@ -195,13 +195,13 @@ class UserWalkStats {
       totalWalksHosted: data['totalWalksHosted'] ?? 0,
       totalDistanceKm: (data['totalDistanceKm'] ?? 0.0).toDouble(),
       totalDuration: data['totalDuration'] != null
-          ? Duration(seconds: data['totalDuration'] as int)
+          ? Duration(seconds: (data['totalDuration'] as num).toInt())
           : Duration.zero,
       totalParticipants: data['totalParticipants'] ?? 0,
       averageDistancePerWalk:
           (data['averageDistancePerWalk'] ?? 0.0).toDouble(),
       averageDurationPerWalk: data['averageDurationPerWalk'] != null
-          ? Duration(seconds: data['averageDurationPerWalk'] as int)
+          ? Duration(seconds: (data['averageDurationPerWalk'] as num).toInt())
           : Duration.zero,
       lastWalkDate: (data['lastWalkDate'] as Timestamp?)?.toDate(),
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),

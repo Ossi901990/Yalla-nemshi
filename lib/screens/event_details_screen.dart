@@ -926,8 +926,8 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         }
 
         final ratingData = snapshot.data!;
-        final rating = ratingData['rating'] as double? ?? 5.0;
-        final reviewCount = ratingData['reviewCount'] as int? ?? 0;
+        final rating = (ratingData['rating'] as num?)?.toDouble() ?? 5.0;
+        final reviewCount = (ratingData['reviewCount'] as num?)?.toInt() ?? 0;
 
         // Only show if host has reviews
         if (reviewCount == 0) {
