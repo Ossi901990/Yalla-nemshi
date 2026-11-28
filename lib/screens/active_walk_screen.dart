@@ -14,6 +14,9 @@ import '../utils/error_handler.dart';
 import 'walk_summary_screen.dart';
 import 'walk_chat_screen.dart';
 import '../widgets/user_avatar.dart';
+import '../theme/app_palette.dart';
+import '../theme/app_theme.dart';
+import '../widgets/ui/ui_kit.dart';
 
 class ActiveWalkScreen extends StatefulWidget {
   final String walkId;
@@ -318,7 +321,7 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppPalette.ink,
       body: StreamBuilder<WalkEvent?>(
         stream: _walkStream,
         initialData: _latestWalk,
@@ -358,7 +361,7 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
                 child: Container(
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [Color(0xAA001F24), Color(0xAA023F3C)],
+                      colors: [Color(0x000D171B), Color(0x660D171B)],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                     ),
@@ -367,7 +370,12 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
               ),
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.page,
+                    AppSpace.md,
+                    AppSpace.page,
+                    AppSpace.lg,
+                  ),
                   child: Column(
                     children: [
                       _buildTopBar(context, walk, status),
@@ -397,15 +405,25 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
   }
 
   Widget _buildTopBar(BuildContext context, WalkEvent walk, String status) {
+    final live = status == 'active';
     return Row(
       children: [
-        IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
+        RoundIconButton(
+          icon: Icons.arrow_back_rounded,
+          tooltip: 'Back',
+          size: 44,
+          background: Colors.white.withValues(alpha: 0.08),
+          foreground: Colors.white,
+          onTap: () => Navigator.of(context).pop(),
         ),
         const Spacer(),
-        IconButton(
-          onPressed: () {
+        RoundIconButton(
+          icon: Icons.forum_outlined,
+          tooltip: 'Open chat',
+          size: 44,
+          background: Colors.white.withValues(alpha: 0.08),
+          foreground: Colors.white,
+          onTap: () {
             final resolvedId = walk.firestoreId.isNotEmpty
                 ? walk.firestoreId
                 : walk.id;
@@ -425,20 +443,14 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
               ),
             );
           },
-          icon: const Icon(Icons.forum_outlined, color: Colors.white),
-          tooltip: 'Open chat',
         ),
-        const SizedBox(width: 8),
-        Chip(
-          label: Text(
-            status.toUpperCase(),
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
-            ),
-          ),
-          backgroundColor: Colors.white.withAlpha(40),
+        const SizedBox(width: AppSpace.sm),
+        PillLabel(
+          text: live ? '● LIVE' : status.toUpperCase(),
+          background: live
+              ? AppPalette.lime
+              : Colors.white.withValues(alpha: 0.12),
+          foreground: live ? AppPalette.ink : Colors.white,
         ),
       ],
     );
@@ -457,24 +469,16 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
         children: [
           Text(
             walk.title,
-            style:
-                Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ) ??
-                const TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                ),
+            textScaler: AppText.headlineScaler(context),
+            style: AppText.display(32, color: Colors.white),
           ),
           const SizedBox(height: 12),
           _buildTrackingChips(context, walk),
           const SizedBox(height: 12),
           _buildMetricsCard(context, walk, elapsed),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpace.xl),
           _buildParticipantsSection(context, walk),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpace.xl),
           if (isHost)
             _buildHostControls(context, walk)
           else
@@ -495,10 +499,12 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
           builder: (context, isTracking, _) {
             return _StatusChip(
               icon: Icons.gps_fixed,
-              label: isTracking ? 'Tracking ON' : 'Tracking OFF',
-              description: isHost
-                  ? 'Host tracking toggles here in Phase 3'
-                  : 'Live map sync coming soon',
+              label: isTracking ? 'Recording route' : 'Route not recording',
+              description: isTracking
+                  ? 'Your walk is being tracked'
+                  : isHost
+                  ? 'Starts when the walk starts'
+                  : 'Starts when you check in',
             );
           },
         ),
@@ -508,8 +514,8 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
               ? 'Started ${TimeOfDay.fromDateTime(walk.startedAt!).format(context)}'
               : 'Waiting for start',
           description: walk.startedAt != null
-              ? 'Automatic timer running'
-              : 'Host can start within the window',
+              ? 'Timer running'
+              : 'The host starts the walk',
         ),
       ],
     );
@@ -608,7 +614,6 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
     WalkEvent walk,
     Duration? elapsed,
   ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final distanceKm = _resolveDistanceKm(walk);
     final distanceDisplay = (distanceKm != null && distanceKm > 0)
         ? distanceKm.toStringAsFixed(2)
@@ -618,59 +623,53 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        color: isDark ? Colors.white.withAlpha(20) : Colors.white.withAlpha(30),
-        border: Border.all(color: Colors.white.withAlpha(60)),
+        borderRadius: BorderRadius.circular(AppSpace.radiusCard),
+        color: AppPalette.lime,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Distance',
-            style: TextStyle(color: Colors.white70, fontSize: 16),
+          Text(
+            'DISTANCE',
+            style: AppText.body(
+              13,
+              color: AppPalette.ink,
+              weight: FontWeight.w800,
+            ).copyWith(letterSpacing: 0.8),
           ),
-          const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                distanceDisplay,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 56,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  distanceDisplay,
+                  textScaler: AppText.headlineScaler(context),
+                  style: AppText.display(64, color: AppPalette.ink),
                 ),
-              ),
-              const SizedBox(width: 8),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: Text(
+                const SizedBox(width: AppSpace.sm),
+                Text(
                   'km',
-                  style: TextStyle(
-                    color: Colors.white54,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w500,
+                  style: AppText.body(
+                    20,
+                    color: AppPalette.ink,
+                    weight: FontWeight.w700,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          const Text(
-            'Live GPS data updates once tracking is active.',
-            style: TextStyle(color: Colors.white60),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.md),
           Wrap(
-            spacing: 12,
-            runSpacing: 8,
+            spacing: AppSpace.sm,
+            runSpacing: AppSpace.sm,
             children: [
-              _MetricChip(label: 'Elapsed', value: durationText),
+              _MetricChip(label: 'Time', value: durationText),
               _MetricChip(label: 'Pace', value: paceDisplay),
-              const _MetricChip(label: 'Steps', value: '\u2014'),
             ],
           ),
         ],
@@ -686,17 +685,14 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Participants',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
+            Text(
+              'Walkers',
+              textScaler: AppText.headlineScaler(context),
+              style: AppText.display(24, color: Colors.white),
             ),
             Text(
-              '${data.length} attending',
-              style: const TextStyle(color: Colors.white70),
+              '${data.length} here',
+              style: AppText.body(14, color: Colors.white70),
             ),
           ],
         ),
@@ -706,12 +702,12 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withAlpha(20),
-              borderRadius: BorderRadius.circular(16),
+              color: Colors.white.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(AppSpace.radiusCard),
             ),
-            child: const Text(
-              'No one has joined yet. Invite friends or wait for confirmations.',
-              style: TextStyle(color: Colors.white70),
+            child: Text(
+              'No one has joined yet. Invite friends or wait for walkers to check in.',
+              style: AppText.body(14, color: Colors.white70),
             ),
           )
         else
@@ -724,36 +720,13 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
 
   Widget _buildHostControls(BuildContext context, WalkEvent walk) {
     final isActive = walk.status == 'active';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Host controls',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: isActive && !_isEnding ? _endWalk : null,
-            icon: const Icon(Icons.flag_circle),
-            label: Text(_isEnding ? 'Ending...' : 'End Walk'),
-          ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: null,
-            icon: const Icon(Icons.pause_circle_outline),
-            label: const Text('Pause (coming soon)'),
-          ),
-        ),
-      ],
+    return PillButton(
+      label: _isEnding ? 'Ending…' : 'End walk',
+      icon: Icons.flag_rounded,
+      expand: true,
+      dark: false,
+      busy: _isEnding,
+      onPressed: isActive && !_isEnding ? _endWalk : null,
     );
   }
 
@@ -771,52 +744,38 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
     }
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Your status',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-          ),
-        ),
-        const SizedBox(height: 12),
         if (needsConfirmation) ...[
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _isConfirming ? null : _confirmParticipation,
-              icon: const Icon(Icons.check_circle),
-              label: Text(
-                _isConfirming ? 'Confirming...' : 'Confirm - I\'m here',
-              ),
-            ),
+          PillButton(
+            label: _isConfirming ? 'Checking in…' : "I'm here",
+            icon: Icons.check_circle_rounded,
+            expand: true,
+            dark: false,
+            busy: _isConfirming,
+            onPressed: _isConfirming ? null : _confirmParticipation,
           ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _isDeclining ? null : _declineParticipation,
-              icon: const Icon(Icons.close),
-              label: Text(
-                _isDeclining ? 'Declining...' : 'Decline - Not coming',
-              ),
+          const SizedBox(height: AppSpace.sm),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white,
+              side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
             ),
+            onPressed: _isDeclining ? null : _declineParticipation,
+            icon: const Icon(Icons.close_rounded),
+            label: Text(_isDeclining ? 'Declining…' : "I can't make it"),
           ),
         ],
-        if (canLeave) ...[
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _isLeaving ? null : _leaveWalkEarly,
-              style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-              icon: const Icon(Icons.exit_to_app),
-              label: Text(_isLeaving ? 'Leaving...' : 'Leave Walk'),
+        if (canLeave)
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppPalette.coral,
+              side: const BorderSide(color: AppPalette.coral),
             ),
+            onPressed: _isLeaving ? null : _leaveWalkEarly,
+            icon: const Icon(Icons.exit_to_app_rounded),
+            label: Text(_isLeaving ? 'Leaving…' : 'Leave walk'),
           ),
-        ],
       ],
     );
   }
@@ -829,27 +788,35 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            status == 'cancelled' ? Icons.cancel : Icons.celebration,
-            color: Colors.white,
-            size: 64,
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: status == 'cancelled' ? AppPalette.coral : AppPalette.lime,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              status == 'cancelled'
+                  ? Icons.event_busy_rounded
+                  : Icons.celebration_rounded,
+              color: AppPalette.ink,
+              size: 34,
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
+            textScaler: AppText.headlineScaler(context),
+            style: AppText.display(24, color: Colors.white),
           ),
-          const SizedBox(height: 24),
-          FilledButton(
+          const SizedBox(height: AppSpace.xl),
+          PillButton(
+            label: 'Back to home',
+            dark: false,
             onPressed: () {
               Navigator.of(context).popUntil((route) => route.isFirst);
             },
-            child: const Text('Back to Home'),
           ),
         ],
       ),
@@ -861,10 +828,10 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: const [
-          CircularProgressIndicator(color: Colors.white),
+          CircularProgressIndicator(color: AppPalette.lime),
           SizedBox(height: 16),
           Text(
-            'Preparing your walk summary...',
+            'Preparing your walk summary…',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white,
@@ -967,32 +934,34 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: Colors.white.withAlpha(20),
+        borderRadius: BorderRadius.circular(18),
+        color: Colors.white.withValues(alpha: 0.08),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white, size: 20),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
+          Icon(icon, color: AppPalette.lime, size: 20),
+          const SizedBox(width: AppSpace.sm),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: AppText.body(
+                    14,
+                    color: Colors.white,
+                    weight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                description,
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-            ],
+                Text(
+                  description,
+                  style: AppText.body(12, color: Colors.white70),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -1009,24 +978,28 @@ class _MetricChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: Colors.white.withAlpha(25),
+        borderRadius: BorderRadius.circular(AppSpace.radiusPill),
+        color: AppPalette.ink.withValues(alpha: 0.1),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label, style: const TextStyle(color: Colors.white70)),
-          const SizedBox(width: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$label  ',
+              style: AppText.body(14, color: AppPalette.ink),
             ),
-          ),
-        ],
+            TextSpan(
+              text: value,
+              style: AppText.body(
+                14,
+                color: AppPalette.ink,
+                weight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1058,23 +1031,23 @@ class _ParticipantTile extends StatelessWidget {
   Color _badgeColor(String state) {
     switch (state) {
       case 'confirmed':
-        return const Color(0xFF00D97E);
+        return AppPalette.lime;
       case 'joined':
-        return Colors.amberAccent;
+        return AppPalette.blue;
       case 'left':
       case 'declined':
-        return Colors.redAccent;
+        return AppPalette.coral;
       default:
-        return Colors.blueGrey;
+        return Colors.white24;
     }
   }
 
   String _badgeLabel(String state) {
     switch (state) {
       case 'confirmed':
-        return 'Confirmed';
+        return 'Here';
       case 'joined':
-        return 'Joined';
+        return 'On the way';
       case 'left':
         return 'Left';
       case 'declined':
@@ -1088,87 +1061,60 @@ class _ParticipantTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final badge = _badgeColor(tile.state);
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        color: Colors.white.withAlpha(12),
-        border: tile.isHost
-            ? Border.all(color: Colors.tealAccent.withAlpha(120), width: 1.2)
-            : null,
+        borderRadius: BorderRadius.circular(20),
+        color: Colors.white.withValues(alpha: 0.06),
       ),
       child: Row(
         children: [
           UserAvatar(
-            radius: 24,
+            radius: 22,
             name: tile.displayName,
             photoUrl: tile.photoUrl,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Text(
-                      tile.displayName,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (tile.isHost) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.tealAccent.withAlpha(60),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: const Text(
-                          'Host',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                    if (tile.isCurrentUser && !tile.isHost) ...[
-                      const SizedBox(width: 6),
-                      const Text(
-                        'You',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
-                      ),
-                    ],
-                  ],
+                Text(
+                  tile.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.body(
+                    15,
+                    color: Colors.white,
+                    weight: FontWeight.w800,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _badgeColor(tile.state).withAlpha(60),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    _badgeLabel(tile.state),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                Text(
+                  [
+                    if (tile.isHost) 'Host',
+                    if (tile.isCurrentUser) 'You',
+                  ].join(' · '),
+                  style: AppText.body(12, color: Colors.white70),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: badge,
+              borderRadius: BorderRadius.circular(AppSpace.radiusPill),
+            ),
+            child: Text(
+              _badgeLabel(tile.state),
+              style: AppText.body(
+                12,
+                color: badge == Colors.white24 ? Colors.white : AppPalette.ink,
+                weight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -1187,7 +1133,7 @@ class _WavePainter extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.fill
       ..shader = const LinearGradient(
-        colors: [Color(0xFF043F40), Color(0xFF0A6F6A)],
+        colors: [Color(0xFF142228), Color(0xFF1B2E35)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
