@@ -107,11 +107,15 @@ All the steps to turn these on are written down in `HANDOFF.md`, in the section
    friend) have the new look too, and the group chat now shows **who wrote each
    message**, which it didn't before. Also in the main version. That's all the main
    screens done; the smaller ones (settings, friends, notifications and so on) come next.
-4. **Quick re-checks:** notifications, profile changes, hidden photo buttons.
-5. **Test GPS tracking on a real phone** (it's hard to test on a computer).
-6. Decide what blocking should do for **walks** (for example, hide your walks from
+4. ✅ **The app now runs on a real phone** (plugged in by USB). The Android part of the
+   app was set up for an older version of the tools and wouldn't build anymore, so we
+   updated it. We also moved big temporary files from the C: drive to D: because C: was
+   almost full.
+5. **Quick re-checks:** notifications, profile changes, hidden photo buttons.
+6. **Test GPS tracking on a real phone** (now possible!).
+7. Decide what blocking should do for **walks** (for example, hide your walks from
    people you blocked).
-7. Later:
+8. Later:
    - make the biggest screens' code simpler, so it's easier to change;
    - protect the Google Maps keys in the Google Cloud settings.
 

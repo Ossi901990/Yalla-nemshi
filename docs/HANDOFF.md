@@ -42,6 +42,31 @@ next (see "Next up").
 4. Desktop isn't supported: the `windows/`, `macos/` and `linux/` folders were removed
    (regenerate with `flutter create --platforms=windows .` if ever needed).
 
+## How to test on the phone (Android, USB), works since 2026-11-28
+
+- Owner's phone: **POCO X7 Pro (HyperOS 2, Android 15)**, plugged in by USB (also used
+  for internet via USB tethering; debugging works at the same time).
+- One-time phone setup: Developer options (tap OS version 7 times) → **USB debugging**
+  on → **Install via USB** on (HyperOS needs a Xiaomi account for this) → allow the
+  computer when asked. Keep the phone unlocked during install and tap **Install**.
+- Run: `flutter devices` (phone shows as `2412DPC0AG`), then
+  `flutter run -d 7L9HU8NNRO6TVO6P`. First build ~6 min; later ones are quick.
+- **C: drive is nearly full**, so build caches live on D: (user environment variables,
+  set 2026-11-28): `GRADLE_USER_HOME=D:\dev-cache\gradle`, `PUB_CACHE=D:\dev-cache\pub`.
+  Keeping the pub cache on the same drive as the project also avoids Kotlin's "Could
+  not close incremental caches" error. Terminals / VS Code opened before that date need
+  a restart to see them. The Flutter SDK itself is still on C: (`C:\Users\aa\flutter`).
+- Android build updated for Flutter 3.50 (branch `chore/android-build`): Gradle 9.5.0,
+  Android Gradle Plugin 9.3.1, Kotlin 2.4.20, Kotlin settings as in Flutter's template
+  (plus the `builtInKotlin` / `newDsl` flags Flutter's migrator adds).
+  Packages: same-major updates; `cloud_firestore` unpinned (was exactly 6.1.0, now
+  ^6.1.0 → 6.3.0); `share_plus` 7 → 13 (old one compiled against Android 33; export
+  code updated); `image` held below 4.6 (newer needs `archive` ≥ 4.1, but `pdf` caps it
+  below 4.1).
+- Warning to fix later: `cloud_functions`, `firebase_storage`, `pedometer`, `share_plus`
+  still apply the separate Kotlin plugin; a future Flutter will refuse that, so update
+  them (Firebase packages → next major) when it's time.
+
 Harmless log noise: `NetworkImageLoadException ... statusCode: 429` from
 `lh3.googleusercontent.com` (Google profile photos are rate-limited on localhost).
 Most avatars now use `UserAvatar`, which swallows these.
