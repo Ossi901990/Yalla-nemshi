@@ -1,4 +1,11 @@
+// lib/screens/privacy_policy_screen.dart
+//
+// Describes what the app really collects and who can see it (rewritten
+// 2026-11-28 to match the app). Have it reviewed before publishing, and add
+// a contact email (see docs/HANDOFF.md).
 import 'package:flutter/material.dart';
+
+import '../widgets/legal_page.dart';
 
 class PrivacyPolicyScreen extends StatelessWidget {
   static const String routeName = '/privacy-policy';
@@ -7,255 +14,90 @@ class PrivacyPolicyScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF071B26)
-          : const Color(0xFF1ABFC4),
-      body: Column(
-        children: [
-          // ===== HEADER =====
-          if (isDark)
-            SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      tooltip: 'Go back',
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                      splashRadius: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Privacy Policy',
-                          style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                          ) ?? const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 24,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            Container(
-              height: 64,
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF1ABFC4), Color(0xFF1DB8C0)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        tooltip: 'Go back',
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                        splashRadius: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            'Privacy Policy',
-                            style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ) ?? const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 24,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-          // ===== CONTENT =====
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
-                gradient: isDark
-                    ? const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xFF071B26), Color(0xFF041016)],
-                      )
-                    : null,
-                color: isDark ? null : const Color(0xFFF7F9F2),
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                child: Card(
-                  color: isDark
-                      ? const Color(0xFF0C2430)
-                      : const Color(0xFFFBFEF8),
-                  elevation: isDark ? 0.0 : 0.6,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    side: BorderSide(
-                      color: (isDark ? Colors.white : Colors.black).withAlpha(
-                        (0.06 * 255).round(),
-                      ),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Privacy Policy',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Last updated: January 10, 2026',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: isDark ? Colors.white70 : Colors.black54,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        _buildSection(
-                          theme,
-                          'Introduction',
-                          'Yalla Nemshi ("we", "us", or "our") operates the Yalla Nemshi mobile application (the "Service"). '
-                              'This page informs you of our policies regarding the collection, use, and disclosure of '
-                              'personal data when you use our Service and the choices you have associated with that data.',
-                        ),
-                        _buildSection(
-                          theme,
-                          'Information Collection and Use',
-                          'We collect several different types of information for various purposes to provide and improve our Service to you.',
-                        ),
-                        _buildSubsection(
-                          theme,
-                          'Types of Data Collected:',
-                          '• Personal Data: Name, email address, phone number, profile picture\n'
-                              '• Location Data: GPS coordinates for walk discovery and route planning\n'
-                              '• Usage Data: App interactions, screens visited, features used\n'
-                              '• Device Information: Device type, OS version, app version',
-                        ),
-                        _buildSection(
-                          theme,
-                          'Use of Data',
-                          'Yalla Nemshi uses the collected data for various purposes:\n'
-                              '• To provide and maintain our Service\n'
-                              '• To notify you about changes to our Service\n'
-                              '• To allow you to participate in interactive features\n'
-                              '• To provide customer support\n'
-                              '• To gather analysis or valuable information so we can improve our Service\n'
-                              '• To monitor the usage of our Service\n'
-                              '• To detect, prevent and address technical issues',
-                        ),
-                        _buildSection(
-                          theme,
-                          'Security of Data',
-                          'The security of your data is important to us but remember that no method of transmission '
-                              'over the Internet or method of electronic storage is 100% secure. While we strive to use '
-                              'commercially acceptable means to protect your Personal Data, we cannot guarantee its '
-                              'absolute security.',
-                        ),
-                        _buildSection(
-                          theme,
-                          'Changes to This Privacy Policy',
-                          'We may update our Privacy Policy from time to time. We will notify you of any changes by '
-                              'posting the new Privacy Policy on this page and updating the "Last updated" date at the top.',
-                        ),
-                        _buildSection(
-                          theme,
-                          'Contact Us',
-                          'If you have any questions about this Privacy Policy, please contact us through the app settings.',
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSection(ThemeData theme, String title, String content) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+    return const LegalPage(
+      title: 'Privacy Policy',
+      updated: '28 Nov 2026',
+      intro:
+          'Yalla Nemshi ("we") helps people find walks and walk together. '
+          'This page explains what information the app collects, why, and who '
+          'can see it.',
+      sections: [
+        LegalSection(
+          'What we collect',
+          bullets: [
+            'Account: your name and email address. Passwords are handled by '
+                'Firebase Authentication; we never see them.',
+            'Profile: photo, age, gender and bio, only if you add them.',
+            'Walks: walks you create or join, check-ins, and the reviews and '
+                'ratings you leave.',
+            'Messages: walk group chats and direct messages with friends.',
+            'Location: while you use the app, to show walks near you and to '
+                'pick meeting points. During a walk you started or checked in '
+                'to, the app records your route to show distance and your walk '
+                'summary.',
+            'Crash reports: if the app crashes, a report with your device '
+                'model, system version and app version helps us fix it.',
+          ],
         ),
-        const SizedBox(height: 8),
-        Text(content, style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 16),
-      ],
-    );
-  }
-
-  Widget _buildSubsection(ThemeData theme, String title, String content) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+        LegalSection(
+          'How we use it',
+          text:
+              'Only to run the app: showing walks, connecting walkers, chats, '
+              'notifications, your stats and badges, and fixing problems. We '
+              "don't sell your information and the app has no ads.",
         ),
-        const SizedBox(height: 8),
-        Text(content, style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 16),
+        LegalSection(
+          'Who can see what',
+          bullets: [
+            'Other users can see your name, photo and bio, the open walks you '
+                'host or join, and your reviews.',
+            'Private walks are visible only to the host, people who joined, '
+                'and people with the invite code.',
+            'Your email address is never shown to other users.',
+            'Chats are visible only to the people in that walk or that '
+                'conversation.',
+            'You can block anyone. Blocked people cannot message you or send '
+                'you friend requests.',
+          ],
+        ),
+        LegalSection(
+          'Services we use',
+          bullets: [
+            'Google Firebase stores your account and app data, sends '
+                'notifications and collects crash reports.',
+            'Google Sign-In, if you choose to log in with Google.',
+            'OpenStreetMap shows the maps and finds places you search for. '
+                'The map area and your search text are sent to its servers.',
+          ],
+        ),
+        LegalSection(
+          'Your choices',
+          bullets: [
+            'Change or remove your profile details at any time in Edit '
+                'profile.',
+            'Turn notifications on or off in Settings.',
+            "Deny location access in your phone's settings. Nearby walks, "
+                'maps and route recording will not work without it.',
+            'Hide yourself from public leaderboards in Settings.',
+          ],
+        ),
+        LegalSection(
+          'Security',
+          text:
+              'Access to your data is protected by security rules on our '
+              'servers. No method of storing or sending data is 100% secure, '
+              'so we cannot guarantee absolute security.',
+        ),
+        LegalSection(
+          'Changes to this policy',
+          text:
+              'We may update this policy. When we do, we will change the date '
+              'at the top of this page.',
+        ),
+        LegalSection(
+          'Contact',
+          text: 'Questions about your data? Contact the Yalla Nemshi team.',
+        ),
       ],
     );
   }

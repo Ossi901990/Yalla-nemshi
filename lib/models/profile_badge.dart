@@ -59,6 +59,13 @@ List<ProfileBadge> computeBadges({
       achieved: eventsHosted >= 5,
     ),
     ProfileBadge(
+      id: 'steady_steps',
+      title: 'Steady Steps',
+      description: 'Walked 20+ km in total.',
+      icon: Icons.directions_walk,
+      achieved: totalKm >= 20.0,
+    ),
+    ProfileBadge(
       id: 'marathon_mindset',
       title: 'Marathon Mindset',
       description: 'Walked 42 km in total.',
@@ -71,13 +78,6 @@ List<ProfileBadge> computeBadges({
       description: 'Walked 100+ km in total.',
       icon: Icons.star,
       achieved: totalKm >= 100.0,
-    ),
-    ProfileBadge(
-      id: 'steady_steps',
-      title: 'Steady Steps',
-      description: 'Walked 20+ km in total.',
-      icon: Icons.directions_walk,
-      achieved: totalKm >= 20.0,
     ),
   ];
 }

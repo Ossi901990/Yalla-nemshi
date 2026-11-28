@@ -9,6 +9,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yalla_nemshi/models/app_notification.dart';
+import 'package:yalla_nemshi/models/profile_badge.dart';
+import 'package:yalla_nemshi/screens/badges_info_screen.dart';
+import 'package:yalla_nemshi/screens/privacy_policy_screen.dart';
+import 'package:yalla_nemshi/screens/safety_tips_screen.dart';
+import 'package:yalla_nemshi/screens/terms_screen.dart';
+import 'package:yalla_nemshi/widgets/leaderboard_row.dart';
+import 'package:yalla_nemshi/widgets/ui/ui_kit.dart';
 import 'package:yalla_nemshi/models/user_profile.dart';
 import 'package:yalla_nemshi/models/walk_event.dart';
 import 'package:yalla_nemshi/screens/review_walk_screen.dart';
@@ -79,6 +86,35 @@ Widget _screen(String state) {
           ],
       });
       return const NotificationsScreen();
+    case 'privacy':
+      return const PrivacyPolicyScreen();
+    case 'terms':
+      return const TermsScreen();
+    case 'safety':
+      return const SafetyTipsScreen();
+    case 'badges':
+      return BadgesInfoScreen(
+        badges: computeBadges(walksJoined: 6, eventsHosted: 1, totalKm: 12),
+      );
+    case 'leaderboard_rows':
+      // Ranks past 3 used to crash (only three medals).
+      return AppPage(
+        title: 'Leaderboard',
+        body: ListView(
+          children: [
+            for (var r = 1; r <= 6; r++)
+              LeaderboardRow(
+                rank: r,
+                name: r == 2
+                    ? 'Emir Begić Hadžiomerović-Kapetanović'
+                    : 'Walker $r',
+                subtitle: 'Last badge ${relativeDay(_now)}',
+                value: '${20 - r}',
+                valueLabel: 'badges',
+              ),
+          ],
+        ),
+      );
     case 'review_walk':
       return ReviewWalkScreen(
         walk: WalkEvent(
@@ -140,6 +176,11 @@ void main() {
       'signup',
       'forgot_password',
       'review_walk',
+      'privacy',
+      'terms',
+      'safety',
+      'badges',
+      'leaderboard_rows',
     ],
     build: _screen,
     scroll: () => find.byType(Scrollable).first,
