@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yalla_nemshi/models/app_notification.dart';
+import 'package:yalla_nemshi/models/user_profile.dart';
+import 'package:yalla_nemshi/screens/edit_profile_screen.dart';
 import 'package:yalla_nemshi/screens/notifications_screen.dart';
 import 'package:yalla_nemshi/screens/settings_screen.dart';
 import 'package:yalla_nemshi/services/notification_storage.dart';
@@ -71,6 +73,17 @@ Widget _screen(String state) {
           ],
       });
       return const NotificationsScreen();
+    case 'edit_profile':
+      return EditProfileScreen(
+        profile: UserProfile(
+          name: 'Osaid Abdullah Al-Rashidi Mehmedović',
+          age: 34,
+          gender: 'Male',
+          bio:
+              'Morning walker, coffee after. I host easy loops along the river '
+              'most weekends — everyone is welcome, dogs too.',
+        ),
+      );
     default:
       SharedPreferences.setMockInitialValues({});
       return const ProviderScope(
@@ -87,7 +100,12 @@ void main() {
 
   fitGrid(
     screen: 'small',
-    states: const ['settings', 'notifications', 'notifications_empty'],
+    states: const [
+      'settings',
+      'notifications',
+      'notifications_empty',
+      'edit_profile',
+    ],
     build: _screen,
     scroll: () => find.byType(Scrollable).first,
   );
