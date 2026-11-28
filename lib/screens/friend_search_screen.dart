@@ -6,6 +6,10 @@ import '../services/firestore_user_service.dart';
 import '../services/friends_service.dart';
 import '../utils/error_handler.dart';
 import 'friend_profile_screen.dart';
+import '../theme/app_palette.dart';
+import '../theme/app_theme.dart';
+import '../widgets/ui/ui_kit.dart';
+import '../widgets/user_avatar.dart';
 
 class FriendSearchScreen extends StatefulWidget {
   static const routeName = '/friend-search';
@@ -20,7 +24,8 @@ class _FriendSearchScreenState extends State<FriendSearchScreen> {
   List<FirestoreUser> _results = [];
   bool _loading = false;
   String? _error;
-  final FriendsService _friendsService = FriendsService();
+  // Created on first use, so opening the screen needs no Firebase.
+  late final FriendsService _friendsService = FriendsService();
 
   Future<void> _searchUsers(String query) async {
     setState(() {
@@ -68,79 +73,139 @@ class _FriendSearchScreenState extends State<FriendSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Find Friends')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            TextField(
+    final p = AppPalette.of(context);
+    final searched = _searchController.text.trim().isNotEmpty;
+
+    Widget body;
+    if (_loading) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (_error != null) {
+      body = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
+        child: AppCard(
+          color: AppPalette.peach,
+          child: Row(
+            children: [
+              const Icon(Icons.info_outline_rounded, color: AppPalette.ink),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: Text(
+                  _error!,
+                  style: AppText.body(14, color: AppPalette.ink),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (_results.isNotEmpty) {
+      body = ListView.separated(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.page,
+          0,
+          AppSpace.page,
+          AppSpace.xxl,
+        ),
+        itemCount: _results.length,
+        separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),
+        itemBuilder: (context, index) {
+          final user = _results[index];
+          return AppCard(
+            padding: const EdgeInsets.all(AppSpace.md),
+            onTap: () => _openFriendProfile(user),
+            child: Row(
+              children: [
+                UserAvatar(
+                  radius: 24,
+                  name: user.displayName,
+                  photoUrl: user.photoURL,
+                ),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Text(
+                    user.displayName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.body(
+                      16,
+                      color: p.text,
+                      weight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.sm),
+                RoundIconButton(
+                  icon: Icons.person_add_alt_1_rounded,
+                  tooltip: 'Add friend',
+                  background: AppPalette.lime,
+                  foreground: AppPalette.ink,
+                  size: 44,
+                  onTap: () => _sendFriendRequest(user.uid),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    } else {
+      body = ListView(
+        padding: const EdgeInsets.all(AppSpace.page),
+        children: [
+          const SizedBox(height: AppSpace.xl),
+          Icon(
+            searched ? Icons.person_search_rounded : Icons.group_add_rounded,
+            size: 56,
+            color: p.textMuted,
+          ),
+          const SizedBox(height: AppSpace.md),
+          Text(
+            searched ? 'No one found' : 'Find people you walk with',
+            textAlign: TextAlign.center,
+            textScaler: AppText.headlineScaler(context),
+            style: AppText.display(24, color: p.text),
+          ),
+          const SizedBox(height: AppSpace.sm),
+          Text(
+            searched
+                ? 'Check the spelling, or try their first name only.'
+                : 'Search by name, then send a friend request.',
+            textAlign: TextAlign.center,
+            style: AppText.body(15, color: p.textMuted),
+          ),
+        ],
+      );
+    }
+
+    return AppPage(
+      title: 'Find friends',
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.page,
+              AppSpace.sm,
+              AppSpace.page,
+              AppSpace.lg,
+            ),
+            child: TextField(
               controller: _searchController,
+              textInputAction: TextInputAction.search,
+              textCapitalization: TextCapitalization.words,
+              style: AppText.body(16, color: p.text),
               decoration: InputDecoration(
-                labelText: 'Search by name',
+                hintText: 'Search by name',
+                prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: IconButton(
-                  icon: const Icon(Icons.search),
+                  tooltip: 'Search',
+                  icon: const Icon(Icons.arrow_forward_rounded),
                   onPressed: () => _searchUsers(_searchController.text.trim()),
                 ),
               ),
               onSubmitted: (value) => _searchUsers(value.trim()),
             ),
-            const SizedBox(height: 16),
-            if (_loading) const CircularProgressIndicator(),
-            if (_error != null)
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD97706).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: const Color(0xFFD97706).withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.info_outline,
-                      color: Color(0xFFD97706),
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(
-                          color: Color(0xFFD97706),
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            if (!_loading && _results.isNotEmpty)
-              Expanded(
-                child: ListView.builder(
-                  itemCount: _results.length,
-                  itemBuilder: (context, index) {
-                    final user = _results[index];
-                    return ListTile(
-                      onTap: () => _openFriendProfile(user),
-                      leading: const Icon(Icons.person),
-                      title: Text(user.displayName),
-                      trailing: ElevatedButton(
-                        child: const Text('Add Friend'),
-                        onPressed: () => _sendFriendRequest(user.uid),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            if (!_loading &&
-                _results.isEmpty &&
-                _searchController.text.isNotEmpty)
-              const Text('No users found.'),
-          ],
-        ),
+          ),
+          Expanded(child: body),
+        ],
       ),
     );
   }

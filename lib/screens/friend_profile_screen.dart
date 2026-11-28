@@ -8,6 +8,9 @@ import '../services/friend_profile_service.dart';
 import '../services/friends_service.dart';
 import 'dm_chat_screen.dart';
 import '../widgets/user_avatar.dart';
+import '../theme/app_palette.dart';
+import '../theme/app_theme.dart';
+import '../widgets/ui/ui_kit.dart';
 
 class FriendProfileScreenArgs {
   final String userId;
@@ -42,15 +45,16 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
     final uid = args?.userId;
 
     if (uid == null) {
-      return const Scaffold(
+      return const AppPage(
+        title: 'Profile',
         body: Center(child: Text('Friend profile unavailable.')),
       );
     }
 
     final fallbackName = args?.displayName ?? 'Friend profile';
 
-    return Scaffold(
-      appBar: AppBar(title: Text(fallbackName)),
+    return AppPage(
+      title: fallbackName,
       body: StreamBuilder<FriendProfile?>(
         stream: FriendProfileService.watchProfile(uid),
         builder: (context, snapshot) {
@@ -64,12 +68,18 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
           }
 
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.page,
+              AppSpace.sm,
+              AppSpace.page,
+              AppSpace.xxl,
+            ),
             children: [
               _buildHeader(context, profile, args),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.xl),
+              const SectionHeader(title: 'Stats'),
               _buildStatsGrid(context, profile),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.xl),
               _WalkSummarySection(
                 userId: profile.uid,
                 title: 'Upcoming walks',
@@ -116,82 +126,85 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
     FriendProfile profile,
     FriendProfileScreenArgs? args,
   ) {
-    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
     final photoUrl = profile.photoUrl ?? args?.photoUrl;
-    final lastActiveText = profile.lastActiveAt != null
-        ? 'Active ${DateFormat('MMM d, h:mm a').format(profile.lastActiveAt!)}'
-        : 'Activity not available';
+    final bio = (profile.bio ?? '').trim();
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            UserAvatar(
+    return AppCard(
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppPalette.lime, width: 4),
+            ),
+            child: UserAvatar(
               radius: 48,
               name: profile.displayName,
               photoUrl: photoUrl,
             ),
-            const SizedBox(height: 16),
+          ),
+          const SizedBox(height: AppSpace.md),
+          Text(
+            profile.displayName,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textScaler: AppText.headlineScaler(context),
+            style: AppText.display(28, color: p.text),
+          ),
+          if (bio.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.sm),
             Text(
-              profile.displayName,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              profile.bio ?? 'Friend since forever',
+              bio,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              lastActiveText,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              alignment: WrapAlignment.center,
-              children: [
-                FilledButton.icon(
-                  onPressed: _startingChat
-                      ? null
-                      : () => _startDirectMessage(profile, args),
-                  icon: _startingChat
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.chat_bubble_outline_rounded),
-                  label: const Text('Message'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _removingFriend
-                      ? null
-                      : () => _confirmRemoveFriend(
-                          context,
-                          profile.uid,
-                          profile.displayName,
-                        ),
-                  icon: _removingFriend
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.person_remove_outlined),
-                  label: const Text('Remove friend'),
-                ),
-              ],
+              style: AppText.body(15, color: p.textMuted),
             ),
           ],
-        ),
+          if (profile.lastActiveAt != null) ...[
+            const SizedBox(height: AppSpace.sm),
+            PillLabel(
+              text:
+                  'ACTIVE ${DateFormat('d MMM').format(profile.lastActiveAt!).toUpperCase()}',
+            ),
+          ],
+          const SizedBox(height: AppSpace.lg),
+          Wrap(
+            spacing: AppSpace.sm,
+            runSpacing: AppSpace.sm,
+            alignment: WrapAlignment.center,
+            children: [
+              PillButton(
+                label: 'Message',
+                icon: Icons.chat_bubble_outline_rounded,
+                dark: false,
+                busy: _startingChat,
+                onPressed: _startingChat
+                    ? null
+                    : () => _startDirectMessage(profile, args),
+              ),
+              OutlinedButton.icon(
+                onPressed: _removingFriend
+                    ? null
+                    : () => _confirmRemoveFriend(
+                        context,
+                        profile.uid,
+                        profile.displayName,
+                      ),
+                icon: _removingFriend
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.person_remove_outlined, size: 18),
+                label: const Text('Remove friend'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -268,49 +281,43 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
       _FriendStat(
         label: 'Walks hosted',
         value: profile.totalWalksHosted.toString(),
-        icon: Icons.flag_rounded,
+        color: AppPalette.coral,
       ),
       _FriendStat(
-        label: 'Walks completed',
+        label: 'Walks joined',
         value: profile.totalWalksJoined.toString(),
-        icon: Icons.directions_walk_rounded,
+        color: AppPalette.lime,
       ),
       _FriendStat(
-        label: 'Distance walked',
-        value: '${profile.totalDistanceKm.toStringAsFixed(1)} km',
-        icon: Icons.route_outlined,
+        label: 'Kilometres',
+        value: profile.totalDistanceKm.toStringAsFixed(1),
+        color: AppPalette.blue,
       ),
       _FriendStat(
         label: 'Minutes on foot',
         value: profile.totalMinutes.toString(),
-        icon: Icons.timelapse,
+        color: AppPalette.teal,
       ),
       if (profile.hostRating != null)
         _FriendStat(
           label: 'Host rating',
-          value: profile.hostRating!.toStringAsFixed(1),
-          icon: Icons.star_rate_rounded,
+          value: '★ ${profile.hostRating!.toStringAsFixed(1)}',
+          color: AppPalette.peach,
         ),
     ];
 
+    final scale = MediaQuery.textScalerOf(context).scale(1);
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final maxWidth = constraints.maxWidth;
-        final columns = maxWidth > 720
-            ? 3
-            : maxWidth > 420
-            ? 2
-            : 1;
-        final cardWidth = columns == 1
-            ? maxWidth
-            : (maxWidth - (columns - 1) * 12) / columns;
-
+      builder: (context, c) {
+        const gap = AppSpace.md;
+        var width = (c.maxWidth - gap) / 2;
+        if (width < 130 * scale) width = c.maxWidth;
         return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: stats
-              .map((stat) => SizedBox(width: cardWidth, child: stat))
-              .toList(),
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final stat in stats) SizedBox(width: width, child: stat),
+          ],
         );
       },
     );
@@ -379,35 +386,41 @@ class _FriendProfileScreenState extends State<FriendProfileScreen> {
 class _FriendStat extends StatelessWidget {
   final String label;
   final String value;
-  final IconData icon;
+  final Color color;
 
   const _FriendStat({
     required this.label,
     required this.value,
-    required this.icon,
+    required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: theme.colorScheme.primary),
-            const SizedBox(height: 12),
-            Text(
+    return AppCard(
+      color: color,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
               value,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              textScaler: AppText.headlineScaler(context),
+              style: AppText.display(32, color: AppPalette.ink),
             ),
-            const SizedBox(height: 4),
-            Text(label, style: theme.textTheme.bodySmall),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: AppText.body(
+              14,
+              color: AppPalette.ink,
+              weight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -432,13 +445,7 @@ class _WalkSummarySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
+        SectionHeader(title: title),
         StreamBuilder<List<FriendWalkSummary>>(
           stream: FriendProfileService.watchSummaries(
             userId,
@@ -451,10 +458,13 @@ class _WalkSummarySection extends StatelessWidget {
             }
             final walks = snapshot.data ?? const <FriendWalkSummary>[];
             if (walks.isEmpty) {
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(emptyLabel),
+              return AppCard(
+                child: Text(
+                  emptyLabel,
+                  style: AppText.body(
+                    15,
+                    color: AppPalette.of(context).textMuted,
+                  ),
                 ),
               );
             }
@@ -482,8 +492,7 @@ class _WalkSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final formatter = DateFormat('EEE, MMM d • h:mm a');
+    final formatter = DateFormat('EEE d MMM · HH:mm');
     final start = walk.startTime != null
         ? formatter.format(walk.startTime!)
         : 'TBD';
@@ -501,19 +510,52 @@ class _WalkSummaryCard extends StatelessWidget {
     if (distance != null) subtitleParts.add(distance);
     if (duration != null) subtitleParts.add(duration);
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: theme.colorScheme.primary.withAlpha(40),
-          child: Icon(
-            walk.isUpcoming ? Icons.event_available : Icons.history_rounded,
-            color: theme.colorScheme.primary,
+    final p = AppPalette.of(context);
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpace.md),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: walk.isUpcoming ? AppPalette.lime : p.surfaceMuted,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              walk.isUpcoming
+                  ? Icons.directions_walk_rounded
+                  : Icons.history_rounded,
+              color: walk.isUpcoming ? AppPalette.ink : p.text,
+            ),
           ),
-        ),
-        title: Text(walk.title),
-        subtitle: Text(subtitleParts.join(' • ')),
-        trailing: Chip(label: Text(walk.role == 'host' ? 'Host' : 'Friend')),
+          const SizedBox(width: AppSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  walk.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.body(
+                    15,
+                    color: p.text,
+                    weight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  subtitleParts.join(' · '),
+                  style: AppText.body(13, color: p.textMuted),
+                ),
+              ],
+            ),
+          ),
+          if (walk.role == 'host') ...[
+            const SizedBox(width: AppSpace.sm),
+            const PillLabel(text: 'HOST'),
+          ],
+        ],
       ),
     );
   }

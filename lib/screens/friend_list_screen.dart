@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -13,6 +13,9 @@ import '../services/friends_service.dart';
 import '../utils/invite_utils.dart';
 import 'friend_profile_screen.dart';
 import '../widgets/user_avatar.dart';
+import '../theme/app_palette.dart';
+import '../theme/app_theme.dart';
+import '../widgets/ui/ui_kit.dart';
 
 class FriendListScreen extends StatefulWidget {
   static const routeName = '/friends';
@@ -36,8 +39,7 @@ class _FriendListScreenState extends State<FriendListScreen> {
   final Set<String> _unfriending = {};
   final Set<String> _blocking = {};
   final Set<String> _reporting = {};
-  final Map<String, StreamSubscription<Object?>>
-  _walkSummarySubscriptions = {};
+  final Map<String, StreamSubscription<Object?>> _walkSummarySubscriptions = {};
   final Map<String, List<_FriendWalkActivity>> _recentWalksByFriend = {};
   List<String> _currentFriendIds = [];
   List<FirestoreUser> _currentFriendProfiles = [];
@@ -685,86 +687,61 @@ class _FriendListScreenState extends State<FriendListScreen> {
   }
 
   List<Widget> _buildContent(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final p = AppPalette.of(context);
     final widgets = <Widget>[];
 
     if (_incomingRequests.isNotEmpty) {
       widgets.add(
-        Text(
-          'Pending requests',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        SectionHeader(title: 'Requests (${_incomingRequests.length})'),
       );
-      widgets.add(const SizedBox(height: 8));
-
       for (final request in _incomingRequests) {
         widgets.add(_buildRequestCard(context, request));
-        widgets.add(const SizedBox(height: 12));
+        widgets.add(const SizedBox(height: AppSpace.md));
       }
-
-      widgets.add(const Divider());
-      widgets.add(const SizedBox(height: 24));
+      widgets.add(const SizedBox(height: AppSpace.lg));
     }
 
-    widgets.add(
-      Text(
-        'Friends',
-        style: theme.textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-    widgets.add(const SizedBox(height: 8));
+    widgets.add(const SectionHeader(title: 'Friends'));
 
     if (_friendCards.isEmpty) {
       widgets.add(
-        Center(
+        AppCard(
           child: Column(
             children: [
-              const SizedBox(height: 16),
-              Icon(
-                Icons.people_outline,
-                size: 64,
-                color: isDark ? Colors.white38 : Colors.black38,
+              Container(
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(
+                  color: AppPalette.lime,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.people_alt_rounded,
+                  size: 34,
+                  color: AppPalette.ink,
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               Text(
                 'No friends yet',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white : Colors.black87,
-                ),
+                textAlign: TextAlign.center,
+                textScaler: AppText.headlineScaler(context),
+                style: AppText.display(26, color: p.text),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Text(
-                'Search for friends to connect with',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: isDark ? Colors.white70 : Colors.black54,
-                ),
+                'Add people you walk with to see what they are up to and '
+                'invite them to your walks.',
+                textAlign: TextAlign.center,
+                style: AppText.body(15, color: p.textMuted),
               ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: () {
-                  Navigator.pushNamed(context, '/friend-search');
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF1ABFC4),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 12,
-                    horizontal: 20,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                icon: const Icon(Icons.search),
-                label: const Text('Find Friends'),
+              const SizedBox(height: AppSpace.lg),
+              PillButton(
+                label: 'Find friends',
+                icon: Icons.search_rounded,
+                dark: false,
+                onPressed: () => Navigator.pushNamed(context, '/friend-search'),
               ),
-              const SizedBox(height: 16),
             ],
           ),
         ),
@@ -772,27 +749,16 @@ class _FriendListScreenState extends State<FriendListScreen> {
     } else {
       for (final friend in _friendCards) {
         widgets.add(_buildFriendCard(context, friend));
-        widgets.add(const SizedBox(height: 12));
+        widgets.add(const SizedBox(height: AppSpace.md));
       }
     }
 
     if (_activityFeed.isNotEmpty) {
-      widgets.add(const SizedBox(height: 12));
-      widgets.add(const Divider());
-      widgets.add(const SizedBox(height: 16));
-      widgets.add(
-        Text(
-          'Friend activity',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      );
-      widgets.add(const SizedBox(height: 8));
-
+      widgets.add(const SizedBox(height: AppSpace.lg));
+      widgets.add(const SectionHeader(title: 'Friend activity'));
       for (final activity in _activityFeed) {
         widgets.add(_buildActivityCard(context, activity));
-        widgets.add(const SizedBox(height: 8));
+        widgets.add(const SizedBox(height: AppSpace.sm));
       }
     }
 
@@ -800,93 +766,95 @@ class _FriendListScreenState extends State<FriendListScreen> {
   }
 
   Widget _buildFriendCard(BuildContext context, _FriendCardData friend) {
-    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
     final mutualCount = friend.mutualFriends;
     final mutualText = mutualCount > 0
         ? '$mutualCount mutual friend${mutualCount == 1 ? '' : 's'}'
-        : 'No mutual friends yet';
+        : null;
     final busy = _isFriendBusy(friend.userId);
 
-    return Card(
-      margin: EdgeInsets.zero,
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpace.lg),
+      onTap: () => _openFriendProfile(friend),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ListTile(
-            onTap: () => _openFriendProfile(friend),
-            leading: _buildAvatar(theme, friend.photoUrl, friend.displayName),
-            title: Text(friend.displayName),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(friend.statusText),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+          Row(
+            children: [
+              _buildAvatar(friend.photoUrl, friend.displayName),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.people_alt_rounded,
-                      size: 16,
-                      color: theme.colorScheme.onSurface.withAlpha(160),
+                    Text(
+                      friend.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.body(
+                        16,
+                        color: p.text,
+                        weight: FontWeight.w800,
+                      ),
                     ),
-                    const SizedBox(width: 4),
-                    Text(mutualText, style: theme.textTheme.bodySmall),
+                    Text(
+                      [friend.statusText, ?mutualText].join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.body(13, color: p.textMuted),
+                    ),
                   ],
                 ),
-              ],
-            ),
-            trailing: busy
-                ? const SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : PopupMenuButton<_FriendAction>(
-                    tooltip: 'More actions',
-                    onSelected: (action) {
-                      switch (action) {
-                        case _FriendAction.unfriend:
-                          _confirmUnfriend(friend);
-                          break;
-                        case _FriendAction.block:
-                          _handleBlock(friend);
-                          break;
-                        case _FriendAction.report:
-                          _handleReport(friend);
-                          break;
-                      }
-                    },
-                    itemBuilder: (ctx) => const [
-                      PopupMenuItem(
-                        value: _FriendAction.unfriend,
-                        child: Text('Unfriend'),
-                      ),
-                      PopupMenuItem(
-                        value: _FriendAction.block,
-                        child: Text('Block user'),
-                      ),
-                      PopupMenuItem(
-                        value: _FriendAction.report,
-                        child: Text('Report user'),
-                      ),
-                    ],
-                  ),
-          ),
-          if (friend.recentWalks.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildRecentWalkPills(friend.recentWalks, theme),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton.icon(
-                icon: const Icon(Icons.mail_outline_rounded),
-                label: const Text('Invite to walk'),
-                onPressed: busy ? null : () => _showInviteSheet(friend),
               ),
-            ),
+              if (busy)
+                const SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                PopupMenuButton<_FriendAction>(
+                  tooltip: 'More actions',
+                  icon: Icon(Icons.more_horiz_rounded, color: p.textMuted),
+                  onSelected: (action) {
+                    switch (action) {
+                      case _FriendAction.unfriend:
+                        _confirmUnfriend(friend);
+                        break;
+                      case _FriendAction.block:
+                        _handleBlock(friend);
+                        break;
+                      case _FriendAction.report:
+                        _handleReport(friend);
+                        break;
+                    }
+                  },
+                  itemBuilder: (ctx) => const [
+                    PopupMenuItem(
+                      value: _FriendAction.unfriend,
+                      child: Text('Unfriend'),
+                    ),
+                    PopupMenuItem(
+                      value: _FriendAction.block,
+                      child: Text('Block user'),
+                    ),
+                    PopupMenuItem(
+                      value: _FriendAction.report,
+                      child: Text('Report user'),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          if (friend.recentWalks.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.md),
+            _buildRecentWalkPills(friend.recentWalks),
+          ],
+          const SizedBox(height: AppSpace.md),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.mail_outline_rounded, size: 18),
+            label: const Text('Invite to a walk'),
+            onPressed: busy ? null : () => _showInviteSheet(friend),
           ),
         ],
       ),
@@ -905,60 +873,76 @@ class _FriendListScreenState extends State<FriendListScreen> {
   }
 
   Widget _buildActivityCard(BuildContext context, _FriendActivityItem item) {
-    final theme = Theme.of(context);
-    final subtitle =
-        '${_describeActivity(item.activity)} | '
-        '${_formatRelativeTime(item.activity.timestamp)}';
-
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        leading: _buildAvatar(theme, item.photoUrl, item.friendName),
-        title: Text(item.friendName),
-        subtitle: Text(subtitle),
+    final p = AppPalette.of(context);
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpace.md),
+      child: Row(
+        children: [
+          _buildAvatar(item.photoUrl, item.friendName),
+          const SizedBox(width: AppSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.friendName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.body(
+                    15,
+                    color: p.text,
+                    weight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  '${_describeActivity(item.activity)} · '
+                  '${_formatRelativeTime(item.activity.timestamp)}',
+                  style: AppText.body(13, color: p.textMuted),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildRecentWalkPills(
-    List<_FriendWalkActivity> walks,
-    ThemeData theme,
-  ) {
-    final chips = walks
-        .take(3)
-        .map((walk) {
-          final distance = _formatDistance(walk.distanceKm);
-          var label = _describeActivity(walk);
-          if (distance != null) {
-            label = '$label | $distance';
-          }
-          label = '$label | ${_formatRelativeTime(walk.timestamp)}';
-          return Chip(
-            label: Text(label),
-            backgroundColor: theme.colorScheme.primaryContainer.withAlpha(90),
-          );
-        })
-        .toList(growable: false);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Wrap(spacing: 8, runSpacing: 8, children: chips),
+  Widget _buildRecentWalkPills(List<_FriendWalkActivity> walks) {
+    final p = AppPalette.of(context);
+    return Wrap(
+      spacing: AppSpace.sm,
+      runSpacing: AppSpace.sm,
+      children: [
+        for (final walk in walks.take(3))
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: p.surfaceMuted,
+              borderRadius: BorderRadius.circular(AppSpace.radiusPill),
+            ),
+            child: Text(
+              [
+                _describeActivity(walk),
+                ?_formatDistance(walk.distanceKm),
+                _formatRelativeTime(walk.timestamp),
+              ].join(' · '),
+              style: AppText.body(12, color: p.text, weight: FontWeight.w700),
+            ),
+          ),
+      ],
     );
   }
 
-  Widget _buildAvatar(ThemeData theme, String? photoUrl, String displayName) {
+  Widget _buildAvatar(String? photoUrl, String displayName) {
     if (photoUrl != null && photoUrl.isNotEmpty) {
-      return UserAvatar(name: displayName, photoUrl: photoUrl);
+      return UserAvatar(radius: 24, name: displayName, photoUrl: photoUrl);
     }
-    final initial = _initialForName(displayName);
     return CircleAvatar(
-      backgroundColor: theme.colorScheme.primary.withAlpha(30),
+      radius: 24,
+      backgroundColor: AppPalette.lime,
       child: Text(
-        initial,
-        style: theme.textTheme.titleMedium?.copyWith(
-          color: theme.colorScheme.primary,
-          fontWeight: FontWeight.w700,
-        ),
+        _initialForName(displayName),
+        style: AppText.display(20, color: AppPalette.ink),
       ),
     );
   }
@@ -996,7 +980,7 @@ class _FriendListScreenState extends State<FriendListScreen> {
   }
 
   Widget _buildRequestCard(BuildContext context, _FriendRequestItem request) {
-    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
     final isProcessing = _processingRequests.contains(request.requestId);
     final subtitle = request.sentAt == null
         ? 'Sent just now'
@@ -1014,87 +998,102 @@ class _FriendListScreenState extends State<FriendListScreen> {
       recentWalks: const <_FriendWalkActivity>[],
     );
 
-    return Card(
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpace.lg),
+      color: p.limeSoft,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ListTile(
-            leading: UserAvatar(
-              name: request.displayName ?? '',
-              photoUrl: request.photoUrl,
-            ),
-            title: Text(request.displayName ?? request.fromUserId),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
+            children: [
+              _buildAvatar(
+                request.photoUrl,
+                request.displayName ?? request.fromUserId,
+              ),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      request.displayName ?? 'Someone',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.body(
+                        16,
+                        color: p.text,
+                        weight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      'Wants to be friends · $subtitle',
+                      style: AppText.body(13, color: p.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              if (busy)
+                const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                PopupMenuButton<_FriendAction>(
+                  tooltip: 'More actions',
+                  icon: Icon(Icons.more_horiz_rounded, color: p.textMuted),
+                  onSelected: (action) {
+                    switch (action) {
+                      case _FriendAction.unfriend:
+                        break;
+                      case _FriendAction.block:
+                        _handleBlock(placeholderFriend);
+                        break;
+                      case _FriendAction.report:
+                        _handleReport(placeholderFriend);
+                        break;
+                    }
+                  },
+                  itemBuilder: (ctx) => const [
+                    PopupMenuItem(
+                      value: _FriendAction.block,
+                      child: Text('Block user'),
+                    ),
+                    PopupMenuItem(
+                      value: _FriendAction.report,
+                      child: Text('Report user'),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+          if (isProcessing)
+            const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else
+            Wrap(
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               children: [
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withAlpha(150),
-                  ),
+                PillButton(
+                  label: 'Accept',
+                  icon: Icons.check_rounded,
+                  onPressed: busy
+                      ? null
+                      : () => _handleRequestAction(request, accept: true),
+                ),
+                OutlinedButton(
+                  onPressed: busy
+                      ? null
+                      : () => _handleRequestAction(request, accept: false),
+                  child: const Text('Decline'),
                 ),
               ],
             ),
-            trailing: busy
-                ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : PopupMenuButton<_FriendAction>(
-                    tooltip: 'More actions',
-                    onSelected: (action) {
-                      switch (action) {
-                        case _FriendAction.unfriend:
-                          break;
-                        case _FriendAction.block:
-                          _handleBlock(placeholderFriend);
-                          break;
-                        case _FriendAction.report:
-                          _handleReport(placeholderFriend);
-                          break;
-                      }
-                    },
-                    itemBuilder: (ctx) => const [
-                      PopupMenuItem(
-                        value: _FriendAction.block,
-                        child: Text('Block user'),
-                      ),
-                      PopupMenuItem(
-                        value: _FriendAction.report,
-                        child: Text('Report user'),
-                      ),
-                    ],
-                  ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12, bottom: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (isProcessing)
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else ...[
-                  TextButton(
-                    onPressed: busy
-                        ? null
-                        : () => _handleRequestAction(request, accept: true),
-                    child: const Text('Accept'),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    onPressed: busy
-                        ? null
-                        : () => _handleRequestAction(request, accept: false),
-                    child: const Text('Decline'),
-                  ),
-                ],
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -1102,31 +1101,46 @@ class _FriendListScreenState extends State<FriendListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Friends'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            tooltip: 'Find Friends',
-            onPressed: () async {
-              await Navigator.of(context).pushNamed('/friend-search');
-              if (mounted) {
-                _loadData();
-              }
-            },
-          ),
-        ],
-      ),
+    final p = AppPalette.of(context);
+    return AppPage(
+      title: 'Friends',
+      subtitle: _loading || _friendCards.isEmpty
+          ? null
+          : '${_friendCards.length} friend${_friendCards.length == 1 ? '' : 's'}',
+      actions: [
+        RoundIconButton(
+          icon: Icons.person_add_alt_1_rounded,
+          tooltip: 'Find friends',
+          size: 44,
+          onTap: () async {
+            await Navigator.of(context).pushNamed('/friend-search');
+            if (mounted) _loadData();
+          },
+        ),
+      ],
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-          ? Center(child: Text(_error!))
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.page),
+                child: Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: AppText.body(15, color: p.textMuted),
+                ),
+              ),
+            )
           : RefreshIndicator(
               onRefresh: _loadData,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.page,
+                  AppSpace.sm,
+                  AppSpace.page,
+                  AppSpace.xxl,
+                ),
                 children: _buildContent(context),
               ),
             ),
