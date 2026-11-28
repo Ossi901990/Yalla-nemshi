@@ -251,8 +251,35 @@ bundled JDK 21 for that shell:
   - Live walk (`active_walk_screen.dart`): ink page, lime LIVE label and distance card,
     walker badges (Here / On the way / Left). Removed developer leftovers ("Phase 3" /
     "coming soon" notes, disabled Pause button, always-empty Steps counter).
-- **Next:** batch 3 (Walk search, Analytics, Badges / leaderboards, Safety tips, Privacy,
-  Terms).
+- **Batch 3 done (all screens now in the 2026 style):**
+  - Privacy policy **rewritten to match the app** (it claimed phone numbers and usage
+    analytics, which the app doesn't collect, and left out route recording, chats,
+    OpenStreetMap). Terms reworded. Shared `LegalPage` (`lib/widgets/legal_page.dart`),
+    also used by Safety tips.
+  - **Bug: badge leaderboards crashed with 4+ people** (medal emoji list had 3 items).
+    Shared `LeaderboardRow` (`lib/widgets/leaderboard_row.dart`). Per-badge page no
+    longer shows "Metric: totalWalksCompleted / Target: 1". Distance badges in order.
+  - **Bug: joining a walk from Walk search never worked** (result card passed empty
+    join/star callbacks). Same no-op callbacks remain in `deep_link_service.dart`
+    (invite links, not live yet): fix when invite links are built.
+  - Analytics: pace as m:ss /km (was decimal minutes), one date-range control,
+    friend's name in the comparison.
+  - Removed 6 unused packages (pedometer, permission_handler, table_calendar,
+    cached_network_image, timezone, cloud_functions) and the unused Android
+    ACTIVITY_RECOGNITION ("physical activity") permission.
+- Not grid-tested (read Firestore on open): Friends, Friend profile, Analytics, Walk
+  search, badge leaderboards, live walk. Check them on the phone.
+
+### ⚠️ Before publishing (owner decisions)
+
+1. **Account deletion is missing.** Google Play and the App Store require an in-app
+   way to delete your account and data. Needs a design (what happens to hosted walks,
+   chats, friendships) and, on Spark, client-side deletes allowed by the rules.
+2. **No contact email anywhere.** The privacy policy and terms say "contact the Yalla
+   Nemshi team" without an address; add one (and a "Contact us" row in Settings).
+3. **Have the privacy policy and terms reviewed** (they're plain-English drafts that
+   match the app, not legal advice). The stores also need the policy at a public URL.
+4. Android app id is still `com.example.yalla_nemshi` (see Walks tab notes).
 
 ### Chat redesigned, branch `design/chat` (2026-11-26, merged into `main`)
 

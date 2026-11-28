@@ -117,8 +117,14 @@ All the steps to turn these on are written down in `HANDOFF.md`, in the section
    profile and the Friends pages are done. Buttons, switches, pop-ups and the date
    and time pickers now match the new style everywhere. Log in, sign up, the review
    page and the live walk page are done too. (We removed the Microsoft, Apple and
-   Facebook log-in buttons because they didn't work yet; Google log-in stays.) Still to
-   do: search, stats, badges and the legal pages.
+   Facebook log-in buttons because they didn't work yet; Google log-in stays.) Search,
+   stats, badges and the legal pages are done too, so **every screen now has the new
+   look**. Along the way we fixed: the badge leaderboard crashing once 4+ people were
+   on it, joining a walk from Search not working, walking pace shown in a confusing
+   way, and a privacy policy that described things the app doesn't do.
+   **Before we publish we still need:** a "delete my account" option (the app stores
+   require it), a contact email for users, and someone to look over the privacy policy
+   and terms.
 6. **Quick re-checks:** notifications, profile changes, hidden photo buttons.
 7. **Test GPS tracking on a real phone** (now possible!).
 8. Decide what blocking should do for **walks** (for example, hide your walks from
