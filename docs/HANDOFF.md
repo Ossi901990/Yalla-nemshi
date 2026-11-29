@@ -69,9 +69,9 @@ next (see "Next up").
   so `as double?` never failed there. **Rule: read Firestore numbers as
   `(x as num?)?.toDouble()` / `.toInt()`, never `as double` / `as int`.** 17 reads fixed.
   Always re-check new screens on the phone, not only on web.
-- Warning to fix later: `cloud_functions`, `firebase_storage`, `pedometer`, `share_plus`
-  still apply the separate Kotlin plugin; a future Flutter will refuse that, so update
-  them (Firebase packages → next major) when it's time.
+- Warning to fix later: `firebase_storage` still applies the separate Kotlin plugin
+  (the other three are gone); a future Flutter will refuse that, so update it to its
+  next major version when it's time.
 
 Harmless log noise: `NetworkImageLoadException ... statusCode: 429` from
 `lh3.googleusercontent.com` (Google profile photos are rate-limited on localhost).
@@ -276,6 +276,8 @@ bundled JDK 21 for that shell:
   The PDF repeated what Profile/Analytics show and needed the large `pdf` package.
 - The CSV lives on as **Settings → Account → Download my data** (right of access /
   data portability under privacy laws like GDPR, next to Delete account).
+  On phones it opens the system **"Save as"** screen (`file_picker`), so the file can
+  go to Downloads; it used to open the share sheet. `share_plus` removed.
 - Removed `pdf` and `lib/utils/pdf/pdf_builder.dart`; `image` is no longer capped
   (was held < 4.6 because `pdf` capped `archive`), now 4.13.
 
