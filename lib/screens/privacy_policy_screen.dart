@@ -16,7 +16,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const LegalPage(
       title: 'Privacy Policy',
-      updated: '28 Nov 2026',
+      updated: '29 Nov 2026',
       intro:
           'Yalla Nemshi ("we") helps people find walks and walk together. '
           'This page explains what information the app collects, why, and who '
@@ -79,6 +79,9 @@ class PrivacyPolicyScreen extends StatelessWidget {
             "Deny location access in your phone's settings. Nearby walks, "
                 'maps and route recording will not work without it.',
             'Hide yourself from public leaderboards in Settings.',
+            'Delete your account at any time in Settings → Delete account. '
+                'This removes your profile, messages, reviews, friends and '
+                'routes, and cancels upcoming walks you host.',
           ],
         ),
         LegalSection(

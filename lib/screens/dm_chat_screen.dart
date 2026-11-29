@@ -163,6 +163,7 @@ class _DmChatScreenState extends State<DmChatScreen> {
       senderId: (data['senderId'] ?? '') as String,
       text: (data['text'] ?? '') as String,
       imageUrl: isImage ? mediaUrl : null,
+      deleted: data['deleted'] == true,
       sentAt:
           (data['sentAt'] as Timestamp?)?.toDate() ??
           (data['createdAt'] as Timestamp?)?.toDate(),

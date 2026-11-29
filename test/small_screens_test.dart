@@ -11,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yalla_nemshi/models/app_notification.dart';
 import 'package:yalla_nemshi/models/profile_badge.dart';
 import 'package:yalla_nemshi/screens/badges_info_screen.dart';
+import 'package:yalla_nemshi/screens/delete_account_screen.dart';
+import 'package:yalla_nemshi/services/account_deletion_service.dart';
 import 'package:yalla_nemshi/screens/privacy_policy_screen.dart';
 import 'package:yalla_nemshi/screens/safety_tips_screen.dart';
 import 'package:yalla_nemshi/screens/terms_screen.dart';
@@ -86,6 +88,10 @@ Widget _screen(String state) {
           ],
       });
       return const NotificationsScreen();
+    case 'delete_account':
+      return const DeleteAccountScreen(methodOverride: ReauthMethod.password);
+    case 'delete_account_google':
+      return const DeleteAccountScreen(methodOverride: ReauthMethod.google);
     case 'privacy':
       return const PrivacyPolicyScreen();
     case 'terms':
@@ -181,6 +187,8 @@ void main() {
       'safety',
       'badges',
       'leaderboard_rows',
+      'delete_account',
+      'delete_account_google',
     ],
     build: _screen,
     scroll: () => find.byType(Scrollable).first,
@@ -193,5 +201,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2 unread'), findsOneWidget);
     expect(find.text('Lejla joined your walk'), findsOneWidget);
+  });
+
+  testWidgets('delete stays disabled until the user confirms', (tester) async {
+    await tester.pumpWidget(
+      themedApp(_screen('delete_account'), ThemeMode.light),
+    );
+    await tester.pumpAndSettle();
+    final button = find.widgetWithText(FilledButton, 'Delete my account');
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    await tester.tap(find.text('I understand this is permanent'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
   });
 }

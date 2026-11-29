@@ -560,9 +560,10 @@ describe("per-walker GPS routes", () => {
     await assertFails(setDoc(doc(db(ALICE), chunkPath(ALICE)), chunk(ALICE, { extra: 1 })));
   });
 
-  it("chunks cannot be deleted", async () => {
+  it("only the walker can delete their chunks (account deletion)", async () => {
     await seed((f) => setDoc(doc(f, chunkPath(ALICE)), chunk(ALICE)));
-    await assertFails(deleteDoc(doc(db(ALICE), chunkPath(ALICE))));
+    await assertFails(deleteDoc(doc(db(HOST), chunkPath(ALICE))));
+    await assertSucceeds(deleteDoc(doc(db(ALICE), chunkPath(ALICE))));
   });
 
   it("members read routes; strangers cannot", async () => {
@@ -746,5 +747,90 @@ describe("host rating aggregation", () => {
     const q = query(collectionGroup(db(BOB), "reviews"),
       where("hostUid", "==", HOST), where("hostRating", ">=", 1));
     await assertSucceeds(getAggregateFromServer(q, { avg: average("hostRating"), n: count() }));
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe("account deletion (owner deletes their own data)", () => {
+  it("a user can delete their profile, stats and badges; others cannot", async () => {
+    await seed(async (f) => {
+      await setDoc(doc(f, "users/alice"), { uid: ALICE, displayName: "Alice", createdAt: Timestamp.now() });
+      await setDoc(doc(f, "users/alice/stats/walkStats"), { totalWalksJoined: 3 });
+      await setDoc(doc(f, "users/alice/badges/first_steps"), { title: "First Steps" });
+    });
+    await assertFails(deleteDoc(doc(db(MALLORY), "users/alice/stats/walkStats")));
+    await assertFails(deleteDoc(doc(db(MALLORY), "users/alice")));
+    await assertSucceeds(deleteDoc(doc(db(ALICE), "users/alice/stats/walkStats")));
+    await assertSucceeds(deleteDoc(doc(db(ALICE), "users/alice/badges/first_steps")));
+    await assertSucceeds(deleteDoc(doc(db(ALICE), "users/alice")));
+  });
+
+  it("a walker can delete their own route, not someone else's", async () => {
+    await seed(async (f) => {
+      await setDoc(doc(f, "walks/open1"), walk({ joinedUserUids: [ALICE, BOB] }));
+      await setDoc(doc(f, "walks/open1/routes/alice"), { uid: ALICE, pointsCount: 1, distanceKm: 1 });
+      await setDoc(doc(f, "walks/open1/routes/alice/chunks/c1700000000000"), { uid: ALICE });
+      await setDoc(doc(f, "walks/open1/routes/bob"), { uid: BOB, pointsCount: 1, distanceKm: 1 });
+    });
+    await assertFails(deleteDoc(doc(db(ALICE), "walks/open1/routes/bob")));
+    await assertSucceeds(deleteDoc(doc(db(ALICE), "walks/open1/routes/alice/chunks/c1700000000000")));
+    await assertSucceeds(deleteDoc(doc(db(ALICE), "walks/open1/routes/alice")));
+  });
+
+  describe("wiping messages", () => {
+    beforeEach(async () => {
+      await seed(async (f) => {
+        await setDoc(doc(f, "walks/open1"), walk({ joinedUserUids: [ALICE, BOB] }));
+        await setDoc(doc(f, "walk_chats/open1/messages/m1"), {
+          senderId: ALICE, senderName: "Alice", text: "hello", sentAt: Timestamp.now(), deleted: false,
+        });
+        await setDoc(doc(f, "walk_chats/open1/messages/m2"), {
+          senderId: ALICE, imageUrl: "https://x/y.jpg", sentAt: Timestamp.now(), deleted: false,
+        });
+        await setDoc(doc(f, "dm_threads/alice_bob"), { participants: [ALICE, BOB] });
+        await setDoc(doc(f, "dm_threads/alice_bob/messages/d1"), {
+          senderId: ALICE, type: "text", text: "hi Bob", createdAt: Timestamp.now(),
+        });
+      });
+    });
+
+    it("plain soft delete still works", async () => {
+      await assertSucceeds(updateDoc(doc(db(ALICE), "walk_chats/open1/messages/m1"),
+        { deleted: true, deletedAt: serverTimestamp() }));
+    });
+
+    it("the sender can wipe text, image and name", async () => {
+      await assertSucceeds(updateDoc(doc(db(ALICE), "walk_chats/open1/messages/m1"),
+        { deleted: true, text: "", senderName: deleteField() }));
+      await assertSucceeds(updateDoc(doc(db(ALICE), "walk_chats/open1/messages/m2"),
+        { deleted: true, imageUrl: deleteField() }));
+    });
+
+    it("wiping cannot rewrite a message", async () => {
+      await assertFails(updateDoc(doc(db(ALICE), "walk_chats/open1/messages/m1"),
+        { deleted: true, text: "something else" }));
+      await assertFails(updateDoc(doc(db(ALICE), "walk_chats/open1/messages/m1"),
+        { deleted: true, senderName: "Someone else" }));
+      await assertFails(updateDoc(doc(db(ALICE), "walk_chats/open1/messages/m2"),
+        { deleted: true, imageUrl: "https://evil/img.jpg" }));
+      await assertFails(updateDoc(doc(db(ALICE), "walk_chats/open1/messages/m1"),
+        { deleted: true, text: "", senderId: BOB }));
+    });
+
+    it("nobody else can wipe a message", async () => {
+      await assertFails(updateDoc(doc(db(BOB), "walk_chats/open1/messages/m1"),
+        { deleted: true, text: "" }));
+      await assertFails(updateDoc(doc(db(BOB), "dm_threads/alice_bob/messages/d1"),
+        { deleted: true, text: "" }));
+    });
+
+    it("the sender can wipe a DM, but not edit it", async () => {
+      await assertFails(updateDoc(doc(db(ALICE), "dm_threads/alice_bob/messages/d1"),
+        { text: "edited" }));
+      await assertFails(updateDoc(doc(db(ALICE), "dm_threads/alice_bob/messages/d1"),
+        { deleted: true, text: "edited" }));
+      await assertSucceeds(updateDoc(doc(db(ALICE), "dm_threads/alice_bob/messages/d1"),
+        { deleted: true, text: "" }));
+    });
   });
 });

@@ -143,6 +143,18 @@ service cloud.firestore {
       return request.auth.uid in members && recipient in members;
     }
 
+    // A message update that only marks it deleted and wipes content: keys in
+    // [free] may change, 'text' may only become '', keys in [removable] may
+    // only be removed.
+    function isWipeOnly(free, removable) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(free.concat(['text']).concat(removable))
+        && (!('text' in changed) || request.resource.data.get('text', '') == '')
+        // Any removable key that changed must now be absent.
+        && request.resource.data.keys().toSet()
+             .intersection(removable.toSet().intersection(changed)).size() == 0;
+    }
+
     function dmPeers(threadId, recipient) {
       let t = get(/databases/$(database)/documents/dm_threads/$(threadId)).data;
       return request.auth.uid in t.participants && recipient in t.participants;
@@ -172,14 +184,15 @@ service cloud.firestore {
             || request.resource.data.email == resource.data.get('email', null))
         && request.resource.data.createdAt == resource.data.createdAt;
 
-      allow delete: if false; // Never allow user self-deletion (use admin)
+      // Account deletion (lib/services/account_deletion_service.dart).
+      allow delete: if isAuth(userId);
 
       // User stats. hostRating is reserved: ratings are computed from reviews
       // so hosts cannot set their own.
       match /stats/{statId} {
         allow read: if signedIn();
         allow create, update: if isAuth(userId) && statId != 'hostRating';
-        allow delete: if false;
+        allow delete: if isAuth(userId); // account deletion
       }
 
       // User walks history
@@ -204,7 +217,7 @@ service cloud.firestore {
           && (request.resource.data.earnedAt == null || request.resource.data.earnedAt is timestamp)
           && request.resource.data.metric is string
           && request.resource.data.updatedAt is timestamp;
-        allow delete: if false;
+        allow delete: if isAuth(userId); // account deletion
       }
 
       // Walks the user starred as "interested" (private to the user).
@@ -426,7 +439,7 @@ service cloud.firestore {
           && request.resource.data.uid == uid
           && request.resource.data.pointsCount is int
           && request.resource.data.distanceKm is number;
-        allow delete: if false;
+        allow delete: if isAuth(uid); // account deletion
 
         match /chunks/{chunkId} {
           allow read: if isWalkMember(walkId);
@@ -442,7 +455,7 @@ service cloud.firestore {
             && request.resource.data.points.size() > 0
             && request.resource.data.points.size() <= 60
             && request.resource.data.count == request.resource.data.points.size();
-          allow delete: if false;
+          allow delete: if isAuth(uid); // account deletion
         }
       }
     }
@@ -505,11 +518,13 @@ service cloud.firestore {
               && request.resource.data.imageUrl.size() <= 2048)
           );
 
-        // Soft-delete own message only.
+        // Soft-delete own message only. The sender may also wipe its content
+        // (account deletion): text set to '', image and name removed. Nothing
+        // can be changed to a different value.
         allow update: if isParticipant(walkId)
           && resource.data.senderId == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'deletedAt'])
-          && request.resource.data.deleted == true;
+          && request.resource.data.deleted == true
+          && isWipeOnly(['deleted', 'deletedAt'], ['imageUrl', 'senderName']);
 
         allow delete: if false;
       }
@@ -659,7 +674,13 @@ service cloud.firestore {
             )
           );
 
-        allow update, delete: if false;
+        // The sender may wipe their own message (account deletion):
+        // deleted = true, text '' and media removed. Nothing else changes.
+        allow update: if dmThreadHasParticipant(threadId)
+          && resource.data.senderId == request.auth.uid
+          && request.resource.data.deleted == true
+          && isWipeOnly(['deleted'], ['mediaUrl']);
+        allow delete: if false;
       }
     }
 

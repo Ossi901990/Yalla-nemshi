@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/firestore_user.dart';
 import '../services/app_preferences.dart';
 import '../services/firestore_user_service.dart';
+import 'delete_account_screen.dart';
 import 'safety_tips_screen.dart';
 import 'privacy_policy_screen.dart';
 import 'terms_screen.dart';
@@ -491,6 +492,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ],
                 ),
+                if (_currentUserId != null) ...[
+                  const SizedBox(height: AppSpace.xl),
+                  SettingsGroup(
+                    title: 'Account',
+                    children: [
+                      ListTile(
+                        leading: const Icon(
+                          Icons.delete_forever_rounded,
+                          color: Color(0xFFE5484D),
+                        ),
+                        title: Text(
+                          'Delete account',
+                          style: AppText.body(
+                            15,
+                            color: const Color(0xFFE5484D),
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Permanently remove your account and data',
+                        ),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const DeleteAccountScreen(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
     );
