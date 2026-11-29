@@ -132,6 +132,8 @@ All the steps to turn these on are written down in `HANDOFF.md`, in the section
    We also tidied Profile: the two "export" buttons are gone (the PDF just repeated
    what the app already shows). You can still get a copy of your walk history from
    Settings → **Download my data**, which privacy laws expect apps to offer.
+   The **badge leaderboard** is hidden for now: it only fills up with the paid plan, so
+   on the free plan it could only ever show an error. It comes back when we upgrade.
 6. **Quick re-checks:** notifications, profile changes, hidden photo buttons.
 7. **Test GPS tracking on a real phone** (now possible!).
 8. Decide what blocking should do for **walks** (for example, hide your walks from

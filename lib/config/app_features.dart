@@ -24,4 +24,10 @@ class AppFeatures {
   /// Functions in functions/cp4_walk_completion.js. While false, each user's
   /// app counts their own finished walks (WalkCompletionService).
   static const bool serverWalkCompletion = paidPlanFeatures;
+
+  /// Badge leaderboards. The rankings (`leaderboards/*/rankings`) are written
+  /// only by the Cloud Function in functions/cp4_walk_completion.js, so on
+  /// Spark they're always empty; the buttons and the "Hide from
+  /// leaderboards" setting stay hidden until then.
+  static const bool leaderboards = paidPlanFeatures;
 }

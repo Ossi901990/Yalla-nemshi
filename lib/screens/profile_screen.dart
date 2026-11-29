@@ -9,6 +9,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../config/app_features.dart';
 import '../models/user_profile.dart';
 import '../services/profile_storage.dart';
 import '../services/firestore_user_service.dart';
@@ -966,15 +967,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                               child: const Text('View all'),
                             ),
-                            const SizedBox(width: 8),
-                            TextButton(
-                              onPressed: _openLeaderboard,
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            if (AppFeatures.leaderboards) ...[
+                              const SizedBox(width: 8),
+                              TextButton(
+                                onPressed: _openLeaderboard,
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: const Text('Leaderboard'),
                               ),
-                              child: const Text('Leaderboard'),
-                            ),
+                            ],
                           ],
                         ),
                       ),

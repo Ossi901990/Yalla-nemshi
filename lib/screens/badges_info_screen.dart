@@ -1,6 +1,7 @@
 // lib/screens/badges_info_screen.dart
 import 'package:flutter/material.dart';
 
+import '../config/app_features.dart';
 import '../models/profile_badge.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_theme.dart';
@@ -21,13 +22,15 @@ class BadgesInfoScreen extends StatelessWidget {
       title: 'Badges',
       subtitle: '$earned of ${badges.length} earned',
       actions: [
-        RoundIconButton(
-          icon: Icons.leaderboard_rounded,
-          tooltip: 'Leaderboard',
-          size: 44,
-          onTap: () =>
-              Navigator.of(context).pushNamed(BadgeLeaderboardScreen.routeName),
-        ),
+        if (AppFeatures.leaderboards)
+          RoundIconButton(
+            icon: Icons.leaderboard_rounded,
+            tooltip: 'Leaderboard',
+            size: 44,
+            onTap: () => Navigator.of(
+              context,
+            ).pushNamed(BadgeLeaderboardScreen.routeName),
+          ),
       ],
       body: ListView.separated(
         padding: const EdgeInsets.fromLTRB(
@@ -43,14 +46,16 @@ class BadgesInfoScreen extends StatelessWidget {
           return AppCard(
             padding: const EdgeInsets.all(AppSpace.md),
             color: b.achieved ? p.limeSoft : null,
-            onTap: () => Navigator.of(context).pushNamed(
-              PerBadgeLeaderboardScreen.routeName,
-              arguments: {
-                'id': b.id,
-                'title': b.title,
-                'description': b.description,
-              },
-            ),
+            onTap: AppFeatures.leaderboards
+                ? () => Navigator.of(context).pushNamed(
+                    PerBadgeLeaderboardScreen.routeName,
+                    arguments: {
+                      'id': b.id,
+                      'title': b.title,
+                      'description': b.description,
+                    },
+                  )
+                : null,
             child: Row(
               children: [
                 Container(

@@ -726,7 +726,7 @@
     },
     {
       "collectionGroup": "rankings",
-      "queryScope": "COLLECTION_GROUP",
+      "queryScope": "COLLECTION",
       "fields": [
         {
           "fieldPath": "hideFromLeaderboards",
@@ -744,7 +744,7 @@
     },
     {
       "collectionGroup": "rankings",
-      "queryScope": "COLLECTION_GROUP",
+      "queryScope": "COLLECTION",
       "fields": [
         {
           "fieldPath": "hideFromLeaderboards",

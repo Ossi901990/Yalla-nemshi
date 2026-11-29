@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../config/app_features.dart';
 import '../models/firestore_user.dart';
 import '../services/app_preferences.dart';
 import '../services/firestore_user_service.dart';
@@ -474,7 +475,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const SizedBox(height: AppSpace.xl),
 
                 // ===== Privacy =====
-                if (_currentUserId != null) ...[
+                if (_currentUserId != null && AppFeatures.leaderboards) ...[
                   SettingsGroup(
                     title: 'Privacy',
                     children: [_buildHideFromLeaderboardsTile()],

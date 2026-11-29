@@ -530,6 +530,15 @@ mid-walk overwrote earlier points.
 
 ## ⭐ When upgrading to the paid Blaze plan
 
+- **Badge leaderboards** (hidden on Spark since 2026-11-29: the rankings are written only
+  by the function in `functions/cp4_walk_completion.js`, so the screen always failed /
+  was empty). After deploying the functions: `firebase deploy --only firestore:indexes`
+  (the two `rankings` indexes are now COLLECTION scope; the old COLLECTION_GROUP ones
+  never matched the app's query: "The query requires an index"). `AppFeatures.leaderboards`
+  follows `paidPlanFeatures`, which brings back the Leaderboard buttons and Settings →
+  Privacy → Hide from leaderboards. Re-add "Hide yourself from public leaderboards in
+  Settings." to the privacy policy's "Your choices".
+
 - **Account deletion:** also delete the user's Storage files (profile photo, chat
   photos) and their `friend_profiles` / leaderboard entries in a Cloud Function
   (`onDelete` of `users/{uid}` or an Auth `onDelete` trigger), since those are

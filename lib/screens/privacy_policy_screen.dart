@@ -78,7 +78,6 @@ class PrivacyPolicyScreen extends StatelessWidget {
             'Turn notifications on or off in Settings.',
             "Deny location access in your phone's settings. Nearby walks, "
                 'maps and route recording will not work without it.',
-            'Hide yourself from public leaderboards in Settings.',
             'Download a copy of your walk history in Settings → Download my '
                 'data.',
             'Delete your account at any time in Settings → Delete account. '
