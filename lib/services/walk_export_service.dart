@@ -102,10 +102,11 @@ class WalkExportService {
     return '${type}_$date.$extension';
   }
 
-  Future<void> exportHistoryCsv() async {
+  /// Returns true if saved, false if the user cancelled "Save as".
+  Future<bool> exportHistoryCsv() async {
     final csv = await generateWalkHistoryCSV();
     final bytes = Uint8List.fromList(utf8.encode(csv));
-    await FileSaver.saveBytes(bytes, getFilename(), 'text/csv');
+    return FileSaver.saveBytes(bytes, getFilename(), 'text/csv');
   }
 
   String _formatCsvRow(_WalkExportRow row) {

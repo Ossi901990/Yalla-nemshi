@@ -233,7 +233,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     setState(() => _exporting = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await WalkExportService.instance.exportHistoryCsv();
+      final saved = await WalkExportService.instance.exportHistoryCsv();
+      if (saved) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Your walk history was saved.')),
+        );
+      }
     } catch (e) {
       messenger.showSnackBar(
         const SnackBar(
