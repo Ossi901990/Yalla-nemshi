@@ -122,9 +122,13 @@ All the steps to turn these on are written down in `HANDOFF.md`, in the section
    look**. Along the way we fixed: the badge leaderboard crashing once 4+ people were
    on it, joining a walk from Search not working, walking pace shown in a confusing
    way, and a privacy policy that described things the app doesn't do.
-   **Before we publish we still need:** a "delete my account" option (the app stores
-   require it), a contact email for users, and someone to look over the privacy policy
-   and terms.
+   **Before we publish we still need:** a contact email for users, and someone to look
+   over the privacy policy and terms.
+   ✅ **"Delete my account" is built** (Settings → Delete account), which the app stores
+   require. It asks for your password again, then removes your profile, messages,
+   reviews, friends and routes, cancels upcoming walks you host (the walkers get told)
+   and finally deletes the login. It needs one database update before it works, and we
+   should try it with a test account first.
 6. **Quick re-checks:** notifications, profile changes, hidden photo buttons.
 7. **Test GPS tracking on a real phone** (now possible!).
 8. Decide what blocking should do for **walks** (for example, hide your walks from

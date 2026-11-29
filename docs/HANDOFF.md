@@ -272,10 +272,22 @@ bundled JDK 21 for that shell:
 
 ### ⚠️ Before publishing (owner decisions)
 
-1. **Account deletion is missing.** Google Play and the App Store require an in-app
-   way to delete your account and data. Needs a design (what happens to hosted walks,
-   chats, friendships) and, on Spark, client-side deletes allowed by the rules.
-2. **No contact email anywhere.** The privacy policy and terms say "contact the Yalla
+1. ✅ **Account deletion** (branch `feature/delete-account`, 2026-11-29): Settings →
+   Account → Delete account. **Rules must be deployed** (`firebase deploy --only
+   firestore:rules`) before it works. Owner's choices: posts others can see are
+   **removed** (chat/DM messages wiped to "Message deleted", reviews deleted), upcoming
+   hosted walks are **cancelled** (walkers notified), joined walks are left. See
+   `lib/services/account_deletion_service.dart` for the full order of steps.
+   Re-authenticates first (password or Google) so a typo can't leave a half-deleted
+   account; each later step is independent (failures logged to Crashlytics), and the
+   login is deleted last. Rules: owner may delete profile/stats/badges/routes; senders
+   may only *wipe* (never edit) their own messages (`isWipeOnly()` in the rules).
+   Not removed (by design or not possible on Spark): reports they filed (moderation),
+   `allowed` / `joinRequests` entries on others' walks (bare uids), `friend_profiles`
+   and leaderboard rankings (backend-managed, unused on Spark: see Blaze step).
+   **Test it on the phone with a throwaway account** (host a walk, join one, chat,
+   DM a friend, review a walk, then delete and check the other account).
+2. **No contact email anywhere.** (Owner: skip for now, 2026-11-29.) The privacy policy and terms say "contact the Yalla
    Nemshi team" without an address; add one (and a "Contact us" row in Settings).
 3. **Have the privacy policy and terms reviewed** (they're plain-English drafts that
    match the app, not legal advice). The stores also need the policy at a public URL.
@@ -507,6 +519,11 @@ Fixed along the way: tracking used to stop after any 10 s without movement
 mid-walk overwrote earlier points.
 
 ## ⭐ When upgrading to the paid Blaze plan
+
+- **Account deletion:** also delete the user's Storage files (profile photo, chat
+  photos) and their `friend_profiles` / leaderboard entries in a Cloud Function
+  (`onDelete` of `users/{uid}` or an Auth `onDelete` trigger), since those are
+  backend-managed. Today's client-side deletion stays as is.
 
 Do these together, in this order:
 
