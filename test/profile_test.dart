@@ -20,8 +20,6 @@ ProfileActions _actions({
   onEditProfile: () {},
   onAnalytics: () {},
   onSafetyTips: () {},
-  onExportCsv: () {},
-  onExportPdf: () {},
   onSwitchAccount: () {},
   onSignOut: () {},
   onNavTap: onNavTap ?? (_) {},

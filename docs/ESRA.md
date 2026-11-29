@@ -129,6 +129,9 @@ All the steps to turn these on are written down in `HANDOFF.md`, in the section
    reviews, friends and routes, cancels upcoming walks you host (the walkers get told)
    and finally deletes the login. It needs one database update before it works, and we
    should try it with a test account first.
+   We also tidied Profile: the two "export" buttons are gone (the PDF just repeated
+   what the app already shows). You can still get a copy of your walk history from
+   Settings → **Download my data**, which privacy laws expect apps to offer.
 6. **Quick re-checks:** notifications, profile changes, hidden photo buttons.
 7. **Test GPS tracking on a real phone** (now possible!).
 8. Decide what blocking should do for **walks** (for example, hide your walks from

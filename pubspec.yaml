@@ -30,10 +30,8 @@ dependencies:
   connectivity_plus: ^6.0.3
   path_provider: ^2.1.2
   share_plus: ^13.3.1
-  pdf: ^3.11.0
   web: ^1.1.1
-  # Held below 4.6: newer image needs archive >= 4.1, but pdf caps archive < 4.1.
-  image: ">=4.3.0 <4.6.0"
+  image: ^4.3.0
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
 

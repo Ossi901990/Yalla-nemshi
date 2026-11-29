@@ -17,7 +17,6 @@ import '../services/user_stats_service.dart';
 import '../services/walk_history_service.dart';
 import '../services/crash_service.dart';
 import '../services/walk_completion_service.dart';
-import '../services/walk_export_service.dart';
 import '../models/profile_badge.dart';
 import '../models/badge.dart';
 
@@ -1046,56 +1045,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ).push(MaterialPageRoute(builder: (_) => const SafetyTipsScreen()));
   }
 
-  Future<void> _exportWalkHistoryCsv() async {
-    await _runExport(() => WalkExportService.instance.exportHistoryCsv());
-  }
-
-  Future<void> _exportWalkSummaryPdf() async {
-    await _runExport(() => WalkExportService.instance.exportWalkSummaryPdf());
-  }
-
-  Future<void> _runExport(Future<void> Function() task) async {
-    try {
-      if (!mounted) return;
-      final navigator = Navigator.of(context, rootNavigator: true);
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => const AlertDialog(
-          title: Text('Preparing export'),
-          content: SizedBox(
-            height: 40,
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        ),
-      );
-
-      await task();
-
-      if (!mounted) return;
-      if (navigator.canPop()) {
-        navigator.pop();
-      }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Export ready to share.')));
-    } catch (e) {
-      if (mounted) {
-        final navigator = Navigator.of(context, rootNavigator: true);
-        if (navigator.canPop()) {
-          navigator.pop();
-        }
-      }
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to export: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
-
   Future<void> _signOut() async {
     await ProfileCacheService.instance.clearCache();
     await FirebaseAuth.instance.signOut();
@@ -1237,8 +1186,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         onAnalytics: () =>
             Navigator.of(context).pushNamed(AnalyticsScreen.routeName),
         onSafetyTips: _openSafetyTips,
-        onExportCsv: _exportWalkHistoryCsv,
-        onExportPdf: _exportWalkSummaryPdf,
         onSwitchAccount: _switchAccount,
         onSignOut: _signOut,
         // Close Profile and tell Home which tab to show (-1 = create a walk).

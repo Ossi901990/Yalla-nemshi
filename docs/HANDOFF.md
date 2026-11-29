@@ -270,6 +270,15 @@ bundled JDK 21 for that shell:
 - Not grid-tested (read Firestore on open): Friends, Friend profile, Analytics, Walk
   search, badge leaderboards, live walk. Check them on the phone.
 
+### Exports simplified (2026-11-29, owner agreed)
+
+- Removed "Export walk history (CSV)" and "Export walk summary (PDF)" from Profile.
+  The PDF repeated what Profile/Analytics show and needed the large `pdf` package.
+- The CSV lives on as **Settings → Account → Download my data** (right of access /
+  data portability under privacy laws like GDPR, next to Delete account).
+- Removed `pdf` and `lib/utils/pdf/pdf_builder.dart`; `image` is no longer capped
+  (was held < 4.6 because `pdf` capped `archive`), now 4.13.
+
 ### ⚠️ Before publishing (owner decisions)
 
 1. ✅ **Account deletion** (merged into `main` and rules deployed, 2026-11-29):

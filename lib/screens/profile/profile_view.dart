@@ -22,8 +22,6 @@ class ProfileActions {
     required this.onEditProfile,
     required this.onAnalytics,
     required this.onSafetyTips,
-    required this.onExportCsv,
-    required this.onExportPdf,
     required this.onSwitchAccount,
     required this.onSignOut,
     required this.onNavTap,
@@ -37,8 +35,6 @@ class ProfileActions {
   final VoidCallback onEditProfile;
   final VoidCallback onAnalytics;
   final VoidCallback onSafetyTips;
-  final VoidCallback onExportCsv;
-  final VoidCallback onExportPdf;
   final VoidCallback onSwitchAccount;
   final VoidCallback onSignOut;
 
@@ -323,16 +319,6 @@ class ProfileView extends StatelessWidget {
                     icon: Icons.shield_outlined,
                     label: 'Walking safety & community tips',
                     onTap: actions.onSafetyTips,
-                  ),
-                  _ActionRow(
-                    icon: Icons.table_view_rounded,
-                    label: 'Export walk history (CSV)',
-                    onTap: actions.onExportCsv,
-                  ),
-                  _ActionRow(
-                    icon: Icons.picture_as_pdf_rounded,
-                    label: 'Export walk summary (PDF)',
-                    onTap: actions.onExportPdf,
                   ),
                   _ActionRow(
                     icon: Icons.swap_horiz_rounded,

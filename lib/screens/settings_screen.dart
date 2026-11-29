@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/firestore_user.dart';
 import '../services/app_preferences.dart';
 import '../services/firestore_user_service.dart';
+import '../services/walk_export_service.dart';
 import 'delete_account_screen.dart';
 import 'safety_tips_screen.dart';
 import 'privacy_policy_screen.dart';
@@ -223,6 +224,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         );
       },
     );
+  }
+
+  bool _exporting = false;
+
+  /// Builds the walk-history CSV and opens the share / save sheet.
+  Future<void> _downloadMyData() async {
+    setState(() => _exporting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await WalkExportService.instance.exportHistoryCsv();
+    } catch (e) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text("Couldn't prepare your data. Please try again."),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
   }
 
   /// One switch row; saves the preference and re-reads all of them.
@@ -497,6 +517,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   SettingsGroup(
                     title: 'Account',
                     children: [
+                      ListTile(
+                        leading: _exporting
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.download_rounded),
+                        title: const Text('Download my data'),
+                        subtitle: const Text(
+                          'Your walk history as a spreadsheet (CSV)',
+                        ),
+                        onTap: _exporting ? null : _downloadMyData,
+                      ),
                       ListTile(
                         leading: const Icon(
                           Icons.delete_forever_rounded,

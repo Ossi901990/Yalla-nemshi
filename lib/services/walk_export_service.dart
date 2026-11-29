@@ -3,16 +3,13 @@ import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:intl/intl.dart';
 
-import '../models/route_snapshot.dart';
 import '../models/walk_participation.dart';
-import '../utils/pdf/pdf_builder.dart';
 import 'file_saver.dart';
 import 'walk_history_service.dart';
 import 'crash_service.dart';
 
-/// Service for exporting walk history to CSV format
+/// "Download my data" (Settings → Account): the user's walk history as CSV.
 class WalkExportService {
   static final WalkExportService _instance = WalkExportService._internal();
 
@@ -38,8 +35,6 @@ class WalkExportService {
     'Host UID',
     'City/Location',
   ];
-
-  final DateFormat _rowDateFormat = DateFormat('y-MM-dd HH:mm');
 
   /// Generate CSV content for walk history
   /// Returns CSV string that can be written to file or shared
@@ -96,134 +91,21 @@ class WalkExportService {
     }
   }
 
-  /// Generate CSV for monthly/weekly stats
-  Future<String> generateStatsCSV({
-    required String userId,
-    DateTime? startDate,
-    DateTime? endDate,
-  }) async {
-    try {
-      final walks = await WalkHistoryService.instance
-          .getUserWalks(onlyCompleted: true, limit: 1000);
-
-      // Filter by date range if provided
-      final filtered = walks.where((w) {
-        final walkDate = w.joinedAt;
-        if (startDate != null && walkDate.isBefore(startDate)) return false;
-        if (endDate != null && walkDate.isAfter(endDate)) return false;
-        return true;
-      }).toList();
-
-      if (filtered.isEmpty) {
-        return 'No walks in the specified date range';
-      }
-
-      final csv = StringBuffer();
-      csv.writeln('Walking Statistics Report');
-      csv.writeln('Generated: ${DateTime.now().toIso8601String()}');
-      csv.writeln();
-
-      // Group by month
-      final byMonth = <String, List<WalkParticipation>>{};
-      for (final walk in filtered) {
-        final monthKey =
-            '${walk.joinedAt.year}-${walk.joinedAt.month.toString().padLeft(2, '0')}';
-        byMonth.putIfAbsent(monthKey, () => []).add(walk);
-      }
-
-      csv.writeln('Month,Walks,Total Distance (km),Total Time (hours)');
-
-      for (final entry in byMonth.entries) {
-        final month = entry.key;
-        final monthWalks = entry.value;
-        final distance = monthWalks.fold<double>(
-          0,
-          (acc, walk) => acc + (walk.actualDistanceKm ?? 0.0),
-        );
-        final minutes = monthWalks.fold<int>(
-          0,
-          (acc, walk) => acc + _minutesForWalk(walk),
-        );
-
-        csv.writeln('$month,${monthWalks.length},${distance.toStringAsFixed(2)},${(minutes / 60).toStringAsFixed(2)}');
-      }
-
-      return csv.toString();
-    } catch (e) {
-      CrashService.recordError(
-        e,
-        StackTrace.current,
-        reason: 'WalkExportService.generateStatsCSV error',
-      );
-      rethrow;
-    }
-  }
-
   /// Get CSV filename with timestamp
-  static String getFilename({String type = 'walk_history', String extension = 'csv'}) {
+  static String getFilename({
+    String type = 'walk_history',
+    String extension = 'csv',
+  }) {
     final now = DateTime.now();
     final date =
         '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     return '${type}_$date.$extension';
   }
 
-  Future<Uint8List> generateWalkSummaryPdf({String? userId}) async {
-    try {
-      _ensureAuthenticated(userId);
-
-      final dataset = await _buildExportDataset(limit: 250);
-
-      final doc = PdfBuilder();
-      doc.addTitle('Walk Summary');
-      doc.addSubtitle(DateFormat.yMMMMd().format(DateTime.now()));
-
-      if (dataset.rows.isEmpty) {
-        doc.addEmptyState('No walks recorded yet. Join a walk to see it here.');
-        doc.addSummary(totalWalks: 0, totalDistanceKm: 0, totalDurationMinutes: 0);
-        return await doc.build();
-      }
-
-      doc.addSummary(
-        totalWalks: dataset.rows.length,
-        totalDistanceKm: dataset.totals.totalActualDistanceKm,
-        totalDurationMinutes: dataset.totals.totalDurationMinutes,
-      );
-
-      doc.addWalkTable(
-        headers: _exportHeaders,
-        rows: dataset.rows.map(_rowToPdfCells).toList(),
-      );
-
-      final RouteSnapshot? snapshot =
-          await WalkHistoryService.instance.getLatestRouteSnapshot();
-      if (snapshot != null) {
-        doc.addRouteSnapshot(snapshot.coordinates);
-      }
-
-      return await doc.build();
-    } catch (e, st) {
-      CrashService.recordError(e, st, reason: 'WalkExportService.generateWalkSummaryPdf');
-      rethrow;
-    }
-  }
-
   Future<void> exportHistoryCsv() async {
     final csv = await generateWalkHistoryCSV();
     final bytes = Uint8List.fromList(utf8.encode(csv));
     await FileSaver.saveBytes(bytes, getFilename(), 'text/csv');
-  }
-
-  Future<void> exportWalkSummaryPdf() async {
-    final pdf = await generateWalkSummaryPdf();
-    await FileSaver.saveBytes(
-      pdf,
-      getFilename(type: 'walk_summary', extension: 'pdf'),
-      'application/pdf',
-    );
-  }
-
-  int _minutesForWalk(WalkParticipation walk) {
-    return walk.actualDurationMinutes ?? walk.actualDuration?.inMinutes ?? 0;
   }
 
   String _formatCsvRow(_WalkExportRow row) {
@@ -251,42 +133,6 @@ class WalkExportService {
     return value != null ? value.toStringAsFixed(2) : '';
   }
 
-  List<String> _rowToPdfCells(_WalkExportRow row) {
-    return [
-      row.walkId,
-      row.title ?? '--',
-      _formatDisplayDate(row.startTime),
-      _formatDisplayDate(row.endTime),
-      row.durationMinutes?.toString() ?? '--',
-      _formatPdfDistance(row.plannedDistanceKm),
-      _formatPdfDistance(row.actualDistanceKm),
-      row.status.isNotEmpty ? row.status : '--',
-      _formatPdfNotes(row.notes),
-      row.hostUid ?? '--',
-      row.cityOrLocation ?? '--',
-    ];
-  }
-
-  String _formatDisplayDate(DateTime? value) {
-    if (value == null) return '--';
-    return _rowDateFormat.format(value);
-  }
-
-  String _formatPdfDistance(double? value) {
-    return value != null ? value.toStringAsFixed(2) : '--';
-  }
-
-  String _formatPdfNotes(String? notes) {
-    if (notes == null || notes.isEmpty) {
-      return '--';
-    }
-      final sanitized = notes.replaceAll('\n', ' ').trim();
-    if (sanitized.length <= 80) {
-      return sanitized;
-    }
-    return '${sanitized.substring(0, 77)}...';
-  }
-
   void _ensureAuthenticated(String? userId) {
     final uid = userId ?? FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) {
@@ -295,8 +141,10 @@ class WalkExportService {
   }
 
   Future<_ExportDataset> _buildExportDataset({required int limit}) async {
-    final walks = await WalkHistoryService.instance
-        .getUserWalks(onlyCompleted: false, limit: limit);
+    final walks = await WalkHistoryService.instance.getUserWalks(
+      onlyCompleted: false,
+      limit: limit,
+    );
 
     if (walks.isEmpty) {
       return _ExportDataset.empty();
@@ -400,29 +248,27 @@ class _WalkExportRow {
   final String? hostUid;
   final String? cityOrLocation;
 
-  factory _WalkExportRow.from(
-    WalkParticipation walk,
-    _WalkMetadata? metadata,
-  ) {
+  factory _WalkExportRow.from(WalkParticipation walk, _WalkMetadata? metadata) {
     final normalizedStatus = _normalizeStatus(
       walk.status,
       fallback: walk.participationState,
     );
 
     final metadataTitle = metadata?.title;
-    final resolvedTitle =
-      (metadataTitle != null && metadataTitle.isNotEmpty)
+    final resolvedTitle = (metadataTitle != null && metadataTitle.isNotEmpty)
         ? metadataTitle
         : 'Walk ${walk.walkId}';
 
-    final DateTime startTime = walk.confirmedAt ??
-      metadata?.startedAt ??
-      metadata?.scheduledStart ??
-      walk.joinedAt;
+    final DateTime startTime =
+        walk.confirmedAt ??
+        metadata?.startedAt ??
+        metadata?.scheduledStart ??
+        walk.joinedAt;
 
     DateTime? endTime = walk.completedAt ?? metadata?.completedAt;
 
-    int? durationMinutes = walk.actualDurationMinutes ??
+    int? durationMinutes =
+        walk.actualDurationMinutes ??
         walk.actualDuration?.inMinutes ??
         metadata?.actualDurationMinutes ??
         _diffInMinutes(startTime, endTime);
@@ -432,18 +278,18 @@ class _WalkExportRow {
     }
 
     final plannedDistance = metadata?.plannedDistanceKm;
-    final actualDistance = walk.actualDistanceKm ??
-        metadata?.actualDistanceKm ??
-        plannedDistance;
+    final actualDistance =
+        walk.actualDistanceKm ?? metadata?.actualDistanceKm ?? plannedDistance;
 
     final trimmedNotes = walk.notes?.trim();
-    final cleanNotes =
-        (trimmedNotes != null && trimmedNotes.isNotEmpty) ? trimmedNotes : null;
+    final cleanNotes = (trimmedNotes != null && trimmedNotes.isNotEmpty)
+        ? trimmedNotes
+        : null;
 
     final metadataCity = metadata?.city;
     final location = (metadataCity != null && metadataCity.isNotEmpty)
-      ? metadataCity
-      : metadata?.meetingPlaceName;
+        ? metadataCity
+        : metadata?.meetingPlaceName;
 
     return _WalkExportRow(
       walkId: walk.walkId,
@@ -489,10 +335,9 @@ class _ExportTotals {
     }
   }
 
-  double? get averageActualDistanceKm =>
-      _rowsWithActualDistance == 0
-          ? null
-          : totalActualDistanceKm / _rowsWithActualDistance;
+  double? get averageActualDistanceKm => _rowsWithActualDistance == 0
+      ? null
+      : totalActualDistanceKm / _rowsWithActualDistance;
 }
 
 class _ExportDataset {
@@ -501,10 +346,8 @@ class _ExportDataset {
   final List<_WalkExportRow> rows;
   final _ExportTotals totals;
 
-    factory _ExportDataset.empty() => _ExportDataset(
-      rows: const <_WalkExportRow>[],
-        totals: _ExportTotals(),
-      );
+  factory _ExportDataset.empty() =>
+      _ExportDataset(rows: const <_WalkExportRow>[], totals: _ExportTotals());
 }
 
 class _WalkMetadata {
