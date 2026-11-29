@@ -272,9 +272,8 @@ bundled JDK 21 for that shell:
 
 ### ⚠️ Before publishing (owner decisions)
 
-1. ✅ **Account deletion** (branch `feature/delete-account`, 2026-11-29): Settings →
-   Account → Delete account. **Rules must be deployed** (`firebase deploy --only
-   firestore:rules`) before it works. Owner's choices: posts others can see are
+1. ✅ **Account deletion** (merged into `main` and rules deployed, 2026-11-29):
+   Settings → Account → Delete account. Owner's choices: posts others can see are
    **removed** (chat/DM messages wiped to "Message deleted", reviews deleted), upcoming
    hosted walks are **cancelled** (walkers notified), joined walks are left. See
    `lib/services/account_deletion_service.dart` for the full order of steps.
