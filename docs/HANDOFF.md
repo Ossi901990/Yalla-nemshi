@@ -457,6 +457,13 @@ bundled JDK 21 for that shell:
 5. **Restrict API keys** in Google Cloud Console (owner task: Maps/Geocoding keys are
    hardcoded in `main.dart`, `geocoding_service.dart`, `map_pick_screen.dart`, and
    `AndroidManifest.xml`; restrict by HTTP referrer / Android app signature).
+6a. ✅ **City detection on startup (2026-11-30):** `_detectAndSaveUserCity` in
+   `main.dart` asked for medium-accuracy GPS with a 10 s limit, which timed out indoors
+   (and logged a crash report). Now low accuracy (Wi-Fi / cell, fast) and, on timeout,
+   the last known position; if neither, the saved city is kept. Note: `login_screen`,
+   `forgot_password_screen` and `review_walk_screen` each define their own
+   `TimeoutException` class that clashes with `dart:async`'s (main.dart imports it
+   with a prefix); worth unifying when those files are next touched.
 6. ✅ **Logging trimmed (2026-11-30):** 127 chatty `debugPrint`s removed (walk dumps,
    "loaded" messages, prints of user ids / names), plus the debug-only helpers
    behind them (`_debugWalkDrop`, `_logHomeFeedSummary`, `_debugNearbyDrop`, ...).

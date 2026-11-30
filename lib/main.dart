@@ -1,3 +1,5 @@
+import 'dart:async' as dart_async;
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -125,13 +127,24 @@ Future<void> _detectAndSaveUserCity() async {
       return;
     }
 
-    // Get current position
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.medium,
-        timeLimit: Duration(seconds: 10),
-      ),
-    );
+    // A city only needs a rough position: low accuracy uses Wi-Fi / cell
+    // towers and is much faster indoors than GPS. If that still takes too
+    // long, use the phone's last known position (instant; not on web).
+    Position? position;
+    try {
+      position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.low,
+          timeLimit: Duration(seconds: 10),
+        ),
+      );
+    } on dart_async.TimeoutException {
+      if (!kIsWeb) position = await Geolocator.getLastKnownPosition();
+    }
+    if (position == null) {
+      debugPrint('⚠️ No location yet; keeping the saved city.');
+      return;
+    }
 
     // Convert to city name
     final city = await GeocodingService.getCityFromCoordinates(
