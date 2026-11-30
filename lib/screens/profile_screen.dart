@@ -133,14 +133,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
 
-    final currentUser = FirebaseAuth.instance.currentUser;
-    debugPrint(
-      '👤👤👤 PROFILE_SCREEN.initState - Current User: ${currentUser?.uid}',
-    );
-    debugPrint(
-      '👤👤👤 PROFILE_SCREEN.initState - Display Name: ${currentUser?.displayName}',
-    );
-
     _weeklyGoalKmLocal = widget.weeklyGoalKm;
 
     _offlineListener = () {

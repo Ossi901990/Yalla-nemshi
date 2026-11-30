@@ -159,30 +159,23 @@ class _NearbyWalksScreenState extends State<NearbyWalksScreen> {
     final upcoming = <WalkEvent>[];
     for (final event in widget.events) {
       if (event.cancelled) {
-        _debugNearbyDrop(event, 'cancelled flag');
         continue;
       }
       if (!event.dateTime.isAfter(now)) {
-        _debugNearbyDrop(event, 'past event');
         continue;
       }
       if (!_matchDateFilter(event)) {
-        _debugNearbyDrop(event, 'date filter $_dateFilter');
         continue;
       }
       if (!_matchDistanceFilter(event)) {
-        _debugNearbyDrop(event, 'distance filter $_distanceFilter');
         continue;
       }
       if (_interestedOnly && !event.interested) {
-        _debugNearbyDrop(event, 'interested filter');
         continue;
       }
       upcoming.add(event);
     }
     upcoming.sort((a, b) => a.dateTime.compareTo(b.dateTime));
-
-    _logNearbySummary(total: widget.events.length, kept: upcoming.length);
 
     // The map also shows the user's own upcoming walks (same date/distance
     // filters); the list stays "other people's walks".
@@ -686,21 +679,6 @@ class _NearbyWalksScreenState extends State<NearbyWalksScreen> {
     );
   }
 
-  void _logNearbySummary({required int total, required int kept}) {
-    if (!kDebugMode) return;
-    final dropped = total - kept;
-    debugPrint(
-      '📋 NEARBY SUMMARY total=$total kept=$kept dropped=$dropped dateFilter=$_dateFilter distanceFilter=$_distanceFilter interestedOnly=$_interestedOnly',
-    );
-  }
-
-  void _debugNearbyDrop(WalkEvent event, String reason) {
-    if (!kDebugMode) return;
-    final identifier = event.id.isNotEmpty ? event.id : event.firestoreId;
-    debugPrint(
-      '🚫 NEARBY DROP id=$identifier reason=$reason city=${event.city} dateTime=${event.dateTime} distanceKm=${event.distanceKm} visibility=${event.visibility} meeting=${event.meetingPlaceName}',
-    );
-  }
 }
 
 // ===== NEARBY WALK CARD =====

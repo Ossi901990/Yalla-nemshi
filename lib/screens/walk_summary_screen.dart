@@ -765,11 +765,6 @@ class _ReviewPromptSheetState extends State<_ReviewPromptSheet> {
       return;
     }
     const logTag = '[ReviewSubmit]';
-    final retainedCount = _retainedPhotoUrls.length;
-    debugPrint(
-      '$logTag start walk=${widget.walkId} walkRating=$_walkRating hostRating=${_hostRating ?? 'n/a'} '
-      'drafts=${_drafts.length} retained=$retainedCount',
-    );
     CrashService.log(
       '$logTag Begin submit walk=${widget.walkId} user=${user.uid} drafts=${_drafts.length}',
     );
@@ -781,7 +776,6 @@ class _ReviewPromptSheetState extends State<_ReviewPromptSheet> {
         newPhotoUrls = await _uploadDraftPhotos(user.uid, logTag);
       } on FirebaseException catch (e, st) {
         if (e.plugin == 'firebase_storage') {
-          debugPrint('$logTag upload blocked: ${e.message ?? e.code}');
           CrashService.recordError(e, st, reason: 'ReviewPrompt.uploadBlocked');
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -799,7 +793,6 @@ class _ReviewPromptSheetState extends State<_ReviewPromptSheet> {
       final combinedPhotos = [..._retainedPhotoUrls, ...newPhotoUrls];
       final reviewText = _controller.text.trim();
 
-      debugPrint('$logTag Firestore write begin walk=${widget.walkId}');
       CrashService.log('$logTag Writing review doc for walk=${widget.walkId}');
       await ReviewService.addReview(
         walkId: widget.walkId,
@@ -814,12 +807,10 @@ class _ReviewPromptSheetState extends State<_ReviewPromptSheet> {
         leftEarly: widget.leftEarly,
         reviewerIsHost: widget.isHost,
       );
-      debugPrint('$logTag Firestore write success walk=${widget.walkId}');
       CrashService.log('$logTag Review saved walk=${widget.walkId}');
 
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      debugPrint('$logTag Success - sheet closed');
     } catch (e, st) {
       debugPrint('$logTag Error: $e');
       CrashService.recordError(e, st, reason: 'ReviewPrompt.submit');
@@ -831,7 +822,6 @@ class _ReviewPromptSheetState extends State<_ReviewPromptSheet> {
       if (mounted) {
         setState(() => _submittingReview = false);
       }
-      debugPrint('$logTag completed submit cycle');
     }
   }
 
@@ -840,7 +830,6 @@ class _ReviewPromptSheetState extends State<_ReviewPromptSheet> {
     for (var i = 0; i < _drafts.length; i++) {
       final draft = _drafts[i];
       final fileName = '${DateTime.now().millisecondsSinceEpoch}_$i';
-      debugPrint('$logTag Uploading photo $i for walk=${widget.walkId}');
       CrashService.log(
         '$logTag Upload start path=walk_reviews/${widget.walkId}/$userId/$fileName.jpg',
       );
@@ -851,7 +840,6 @@ class _ReviewPromptSheetState extends State<_ReviewPromptSheet> {
         contentType: 'image/jpeg',
         fileName: fileName,
       );
-      debugPrint('$logTag Upload success photo $i');
       CrashService.log(
         '$logTag Upload success path=walk_reviews/${widget.walkId}/$userId/$fileName.jpg',
       );

@@ -1,7 +1,6 @@
 // lib/services/walk_completion_service.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 
 import '../config/app_features.dart';
 import 'badge_service.dart';
@@ -145,7 +144,6 @@ class WalkCompletionService {
 
       _handled.add(walkId);
       if (counted) {
-        debugPrint('✅ Walk $walkId counted for $uid (${distanceKm}km)');
         await BadgeService.instance.checkAndAward(userId: uid);
       }
     } catch (e, st) {

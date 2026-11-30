@@ -30,8 +30,6 @@ class DeepLinkService {
         return;
       }
 
-      debugPrint('📬 Processing invite link: walkId=$walkId, code=$code');
-
       // Private walks can only be read after the invite is redeemed, which
       // the backend verifies against the host-only invite doc.
       if (code != null && code.isNotEmpty) {

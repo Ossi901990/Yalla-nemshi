@@ -698,23 +698,12 @@ class _CreateWalkScreenState extends State<CreateWalkScreen> {
         } else {
           resized = img.copyResize(image, height: maxDimension);
         }
-        debugPrint(
-          '📐 Resized image from ${image.width}x${image.height} to ${resized.width}x${resized.height}',
-        );
       } else {
         resized = image;
-        debugPrint(
-          '📐 Image already optimal size: ${image.width}x${image.height}',
-        );
       }
 
       // Encode as JPEG with 70% quality
       final compressed = img.encodeJpg(resized, quality: 70);
-      final originalSizeKb = (bytes.length / 1024).toStringAsFixed(1);
-      final compressedSizeKb = (compressed.length / 1024).toStringAsFixed(1);
-      debugPrint(
-        '✅ Compressed image: $originalSizeKb KB → $compressedSizeKb KB (${((1 - compressed.length / bytes.length) * 100).toStringAsFixed(1)}% reduction)',
-      );
 
       return Uint8List.fromList(compressed);
     } catch (e, st) {
@@ -767,7 +756,6 @@ class _CreateWalkScreenState extends State<CreateWalkScreen> {
         photoUrls.add(url);
       }
 
-      debugPrint('✅ Uploaded ${photoUrls.length} photos');
       return photoUrls;
     } catch (e, st) {
       debugPrint('❌ Photo upload batch error: $e');
@@ -822,7 +810,6 @@ class _CreateWalkScreenState extends State<CreateWalkScreen> {
     // ✅ Refresh auth token to ensure it's valid (fixes permission-denied errors)
     try {
       await currentUser?.reload();
-      debugPrint('✅ Auth token refreshed');
     } catch (e) {
       debugPrint('⚠️ Token refresh failed: $e');
       // Continue anyway - token might still be valid
@@ -1015,13 +1002,6 @@ class _CreateWalkScreenState extends State<CreateWalkScreen> {
           widget.onCreatedNavigateHome();
         } else {
           // Regular walk creation
-          debugPrint(
-            '📝 Creating walk with title: "${payload['title']}", pace: "${payload['pace']}", gender: "${payload['gender']}"',
-          );
-          debugPrint('🔐 User UID: $uid');
-          debugPrint(
-            '✅ Payload hostUid matches user UID: ${payload['hostUid'] == uid}',
-          );
 
           final walksCollection = FirebaseFirestore.instance.collection(
             'walks',
@@ -1084,7 +1064,6 @@ class _CreateWalkScreenState extends State<CreateWalkScreen> {
               // Update walk document with photo URLs
               if (photoUrls.isNotEmpty) {
                 await docRef.update({'photoUrls': photoUrls});
-                debugPrint('✅ Walk document updated with photo URLs');
               }
             } catch (e, st) {
               debugPrint('⚠️ Photo upload failed (walk still created): $e');

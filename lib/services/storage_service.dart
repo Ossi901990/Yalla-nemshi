@@ -29,8 +29,6 @@ class StorageService {
       final storagePath = '$_walksPhotosPath/$walkId/$photoIndex.jpg';
       final ref = _storage.ref(storagePath);
 
-      debugPrint('📸 Uploading photo to: $storagePath');
-
       // Upload file or bytes. Storage rules require an image content type.
       final metadata = SettableMetadata(contentType: contentType ?? 'image/jpeg');
       UploadTask uploadTask;
@@ -44,7 +42,6 @@ class StorageService {
       // Get download URL
       final downloadUrl = await snapshot.ref.getDownloadURL();
 
-      debugPrint('✅ Photo uploaded successfully: $downloadUrl');
       CrashService.log('Uploaded walk photo: $walkId/$photoIndex');
 
       return downloadUrl;
@@ -131,11 +128,8 @@ class StorageService {
       final storagePath = '$_walksPhotosPath/$walkId/$photoIndex.jpg';
       final ref = _storage.ref(storagePath);
 
-      debugPrint('🗑️ Deleting photo: $storagePath');
-
       await ref.delete();
 
-      debugPrint('✅ Photo deleted successfully');
       CrashService.log('Deleted walk photo: $walkId/$photoIndex');
     } catch (e, st) {
       debugPrint('❌ Photo delete error: $e');
@@ -155,8 +149,6 @@ class StorageService {
       final folderPath = '$_walksPhotosPath/$walkId/';
       final ref = _storage.ref(folderPath);
 
-      debugPrint('🗑️ Deleting all photos for walk: $walkId');
-
       // List all files in the folder
       final result = await ref.listAll();
 
@@ -165,7 +157,6 @@ class StorageService {
         await file.delete();
       }
 
-      debugPrint('✅ All photos deleted for walk: $walkId');
       CrashService.log('Deleted all photos for walk: $walkId');
     } catch (e, st) {
       debugPrint('❌ Batch delete error: $e');

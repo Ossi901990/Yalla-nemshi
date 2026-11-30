@@ -18,11 +18,8 @@ class ProfileMigrationService {
       // Check if user already exists in Firestore
       final exists = await FirestoreUserService.userExists(user.uid);
       if (exists) {
-        debugPrint('✅ User already exists in Firestore: ${user.uid}');
         return;
       }
-
-      debugPrint('🔄 Starting profile migration for: ${user.uid}');
 
       // Load local profile from SharedPreferences
       final localProfile = await ProfileStorage.loadProfile();
@@ -41,10 +38,8 @@ class ProfileMigrationService {
           age: localProfile.age > 0 ? localProfile.age : null,
           gender: localProfile.gender != 'Not set' ? localProfile.gender : null,
         );
-        debugPrint('✅ Migrated local profile data to Firestore');
       }
 
-      debugPrint('✅ Profile migration complete for: ${user.uid}');
     } catch (e, st) {
       debugPrint('❌ Profile migration error: $e');
       debugPrint('Stack trace: $st');
@@ -74,7 +69,6 @@ class ProfileMigrationService {
         );
       }
 
-      debugPrint('✅ Force migration complete');
     } catch (e) {
       debugPrint('❌ Force migration error: $e');
     }

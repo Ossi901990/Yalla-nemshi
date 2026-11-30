@@ -39,7 +39,6 @@ class FirestoreUserService {
           .doc(uid)
           .set(user.toFirestore());
 
-      debugPrint('✅ User profile created in Firestore: $uid');
       CrashService.log('User profile created: $uid');
     } catch (e, st) {
       debugPrint('❌ Error creating user profile: $e');
@@ -109,7 +108,6 @@ class FirestoreUserService {
           .update(updates)
           .timeout(const Duration(seconds: 10));
 
-      debugPrint('✅ User profile updated: $uid');
       CrashService.log('User profile updated: $uid');
     } catch (e, st) {
       debugPrint('❌ Error updating user profile: $e');
@@ -127,13 +125,10 @@ class FirestoreUserService {
       final storagePath = '$_profilePhotosPath/$uid/avatar.jpg';
       final ref = _storage.ref(storagePath);
 
-      debugPrint('📸 Uploading profile photo to: $storagePath');
-
       final uploadTask = ref.putFile(photoFile);
       final snapshot = await uploadTask;
       final downloadUrl = await snapshot.ref.getDownloadURL();
 
-      debugPrint('✅ Profile photo uploaded: $downloadUrl');
       CrashService.log('Profile photo uploaded: $uid');
 
       // Update user document with new photo URL
@@ -162,7 +157,6 @@ class FirestoreUserService {
       // Update user document to remove photo URL
       await updateUser(uid: uid, photoURL: '');
 
-      debugPrint('✅ Profile photo deleted: $uid');
       CrashService.log('Profile photo deleted: $uid');
     } catch (e, st) {
       debugPrint('❌ Photo delete error: $e');
@@ -183,7 +177,6 @@ class FirestoreUserService {
       final doc = await ref.get().timeout(const Duration(seconds: 5));
       if (doc.exists && (doc.data()?.containsKey('email') ?? false)) {
         await ref.update({'email': FieldValue.delete()});
-        debugPrint('✅ Removed legacy email from public profile: $uid');
       }
     } catch (e, st) {
       CrashService.recordError(
@@ -285,7 +278,6 @@ class FirestoreUserService {
         'lastUpdated': FieldValue.serverTimestamp(),
       });
 
-      debugPrint('✅ Walk stats incremented for: $uid');
     } catch (e, st) {
       debugPrint('❌ Error incrementing walk stats: $e');
       CrashService.recordError(

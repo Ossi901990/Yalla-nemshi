@@ -37,14 +37,17 @@ import 'theme/theme_controller.dart';
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // Initialize Firebase if not already initialized (required for background handler)
   await Firebase.initializeApp();
-  debugPrint('Background notification: ${message.notification?.title}');
   // Process notification data here if needed
 }
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  debugPrint('🚀 APP STARTING');
+  // Published (release) builds print nothing: debug messages are only for
+  // development. Errors still go to Crashlytics.
+  if (kReleaseMode) {
+    debugPrint = (String? message, {int? wrapWidth}) {};
+  }
 
   if (kIsWeb) {
     // 🔹 Web: Use hardcoded Firebase config
@@ -104,7 +107,6 @@ Future<void> _detectAndSaveUserCity() async {
     // Check if location services are enabled
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      debugPrint('Location services are disabled.');
       return;
     }
 
@@ -139,7 +141,6 @@ Future<void> _detectAndSaveUserCity() async {
 
     if (city != null && city.isNotEmpty) {
       await AppPreferences.setUserCity(city);
-      debugPrint('✅ User city detected and saved: $city');
     } else {
       debugPrint('⚠️ Could not determine city from coordinates.');
     }

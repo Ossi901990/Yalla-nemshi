@@ -20,7 +20,6 @@ import 'walk_control_service.dart';
 /// Background message handler (must be top-level function)
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  debugPrint('Background message received: ${message.messageId}');
   // Handle background notification here if needed
 }
 
@@ -45,10 +44,6 @@ class NotificationService {
   /// Initialize FCM and request permissions
   static Future<void> init() async {
     try {
-      final currentUser = FirebaseAuth.instance.currentUser;
-      debugPrint('🔔🔔🔔 NOTIFICATION SERVICE INIT - Current User: ${currentUser?.uid}');
-      debugPrint('🔔🔔🔔 NOTIFICATION SERVICE INIT - Display Name: ${currentUser?.displayName}');
-      
       final instance = NotificationService.instance;
 
       // Background message handler is registered in main.dart (must be top-level)
@@ -71,7 +66,6 @@ class NotificationService {
       // Persist tokens when auth state changes
       instance._listenForAuthChanges();
 
-      debugPrint('✅ NotificationService initialized');
     } catch (e, st) {
       debugPrint('❌ NotificationService init error: $e');
       CrashService.recordError(
@@ -84,11 +78,6 @@ class NotificationService {
 
   /// Start listening to Firestore notifications for current user
   void startListeningToNotifications(String uid) {
-    final user = FirebaseAuth.instance.currentUser;
-    debugPrint('📡 NOTIFICATION SERVICE - Starting listener for user: ${user?.uid}');
-    debugPrint('📡 NOTIFICATION SERVICE - Display name: ${user?.displayName}');
-    debugPrint('🔔 Starting notification listener for user: $uid');
-    
     // Cancel existing listener if any
     _notificationListener?.cancel();
     
@@ -102,44 +91,33 @@ class NotificationService {
         .snapshots()
         .listen(
           (snapshot) async {
-            debugPrint('📬 Received ${snapshot.docChanges.length} notification changes');
             
             // Get existing notifications to avoid duplicates
             final existingNotifications = await NotificationStorage.getNotifications();
             final existingIds = existingNotifications.map((n) => n.id).toSet();
             
             for (var change in snapshot.docChanges) {
-              debugPrint('   Change type: ${change.type}, doc: ${change.doc.id}');
               
               if (change.type == DocumentChangeType.added) {
                 final data = change.doc.data() as Map<String, dynamic>;
-                debugPrint('   Raw data: ${data.toString().substring(0, data.toString().length > 200 ? 200 : data.toString().length)}...');
                 
                 final notif = AppNotification.fromFirestore(data, change.doc.id);
                 
                 // Don't add if already exists in local storage
                 if (existingIds.contains(notif.id)) {
-                  debugPrint('   🔄 SKIPPING: Notification already in local storage (${notif.id})');
                   continue;
                 }
                 
                 // Don't add expired notifications
                 if (notif.isExpired) {
-                  debugPrint('   ⏱️ SKIPPING: Notification expired');
                   continue;
                 }
                 
                 // Don't show notifications for messages we sent ourselves
                 final currentUid = FirebaseAuth.instance.currentUser?.uid;
                 final senderId = notif.userId ?? notif.data?['senderId'] as String?;
-                debugPrint('➕ New notification: ${notif.type.name} - ${notif.title}');
-                debugPrint('   Doc ID: ${notif.id}');
-                debugPrint('   Current user: $currentUid');
-                debugPrint('   Sender ID: $senderId');
-                debugPrint('   Match: ${currentUid == senderId}');
                 
                 if (currentUid != null && senderId != null && currentUid == senderId) {
-                  debugPrint('   🚫 SKIPPING: This is a notification for a message we sent');
                   continue;
                 }
                 
@@ -155,10 +133,8 @@ class NotificationService {
                   change.doc.data() as Map<String, dynamic>,
                   change.doc.id,
                 );
-                debugPrint('🔄 Updated notification: ${notif.id}');
                 await NotificationStorage.update(notif);
               } else if (change.type == DocumentChangeType.removed) {
-                debugPrint('➖ Removed notification: ${change.doc.id}');
                 await NotificationStorage.deleteById(change.doc.id);
               }
             }
@@ -348,7 +324,6 @@ class NotificationService {
 
   /// Stop listening to notifications
   void stopListeningToNotifications() {
-    debugPrint('🔕 Stopping notification listener');
     _notificationListener?.cancel();
     _notificationListener = null;
   }
@@ -384,7 +359,6 @@ class NotificationService {
         'expiresAt': Timestamp.fromDate(expiresAt),
       });
       
-      debugPrint('✅ Created notification: $type for user $uid');
     } catch (e, st) {
       debugPrint('❌ Failed to create notification: $e');
       CrashService.recordError(e, st, reason: 'Create notification failed');
@@ -401,7 +375,6 @@ class NotificationService {
           .doc(notificationId)
           .update({'isRead': true});
       
-      debugPrint('✅ Marked notification as read: $notificationId');
     } catch (e) {
       debugPrint('❌ Failed to mark as read: $e');
     }
@@ -417,7 +390,6 @@ class NotificationService {
           .doc(notificationId)
           .delete();
       
-      debugPrint('✅ Deleted notification: $notificationId');
     } catch (e) {
       debugPrint('❌ Failed to delete notification: $e');
     }
@@ -439,7 +411,6 @@ class NotificationService {
       }
       await batch.commit();
       
-      debugPrint('✅ Deleted ${snapshot.docs.length} walk notifications for walk: $walkId');
     } catch (e) {
       debugPrint('❌ Failed to delete walk notifications: $e');
     }
@@ -462,9 +433,6 @@ class NotificationService {
       }
       await batch.commit();
 
-      debugPrint(
-        '✅ Deleted ${snapshot.docs.length} notifications for user: $uid',
-      );
     } catch (e) {
       debugPrint('❌ Failed to delete all notifications: $e');
     }
@@ -472,7 +440,6 @@ class NotificationService {
 
   /// Handle notification tap - navigate to appropriate screen
   void handleNotificationTap(BuildContext context, AppNotification notification) {
-    debugPrint('👆 Notification tapped: ${notification.type.name}');
     
     switch (notification.type) {
       case NotificationType.walkJoined:
@@ -485,7 +452,6 @@ class NotificationService {
         if (notification.walkId != null) {
           // Navigate to walk details
           // You'll need to import EventDetailsScreen and fetch walk
-          debugPrint('Navigate to walk: ${notification.walkId}');
           // navigator.pushNamed('/walk-details', arguments: notification.walkId);
         }
         break;
@@ -525,20 +491,17 @@ class NotificationService {
       case NotificationType.friendRequest:
         if (notification.userId != null) {
           // Navigate to friend profile or requests screen
-          debugPrint('Navigate to friend request from: ${notification.userId}');
         }
         break;
         
       case NotificationType.badgeEarned:
       case NotificationType.milestoneReached:
         // Navigate to profile/badges screen
-        debugPrint('Navigate to badges/achievements');
         break;
         
       case NotificationType.weeklyDigest:
       case NotificationType.monthlyAchievements:
         // Navigate to analytics screen
-        debugPrint('Navigate to analytics');
         // navigator.pushNamed('/analytics');
         break;
         
@@ -580,7 +543,6 @@ class NotificationService {
       final token = await _messaging.getToken();
       if (token != null) {
         _currentToken = token;
-        debugPrint('📱 FCM Token: ${token.substring(0, 20)}...');
         await _persistTokenForCurrentUser(tokenOverride: token);
       } else {
         debugPrint('⚠️ FCM token is null');
@@ -598,9 +560,6 @@ class NotificationService {
   /// Save FCM token to Firestore
   Future<void> _saveTokenToFirestore(String token, User user) async {
     try {
-      debugPrint(
-        '💾 Saving FCM token for ${user.uid} at users/${user.uid}/fcmTokens/${token.substring(0, 12)}...',
-      );
       await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
@@ -613,7 +572,6 @@ class NotificationService {
             'createdAt': FieldValue.serverTimestamp(),
           }, SetOptions(merge: true));
 
-      debugPrint('✅ FCM token saved to Firestore for ${user.uid}');
     } catch (e, st) {
       debugPrint('❌ Token save error: $e');
       CrashService.recordError(
@@ -628,7 +586,6 @@ class NotificationService {
   void _listenForTokenRefresh() {
     _messaging.onTokenRefresh
         .listen((newToken) {
-          debugPrint('🔄 FCM token refreshed');
           _currentToken = newToken;
           _persistTokenForCurrentUser(tokenOverride: newToken);
         })
@@ -646,9 +603,6 @@ class NotificationService {
   void _listenForForegroundMessages() {
     FirebaseMessaging.onMessage
         .listen((RemoteMessage message) {
-          debugPrint(
-            'Foreground message received: ${message.notification?.title}',
-          );
 
           // Show local notification
           if (message.notification != null) {
@@ -678,9 +632,6 @@ class NotificationService {
     // ✅ Don't store FCM notifications when app is in foreground
     // The Firestore listener already handles persistent notifications
     // FCM push notifications are only needed for background/terminated state
-    debugPrint('📲 FCM notification received in foreground (not stored, Firestore handles it)');
-    debugPrint('   Title: ${notification.title}');
-    debugPrint('   Body: ${notification.body}');
     
     // Note: If you want to show a banner/toast in the future, add it here
     // For now, Firestore listener provides real-time updates to the UI
@@ -689,7 +640,6 @@ class NotificationService {
   /// Handle notification data payload
   void _handleNotificationData(Map<String, dynamic> data) {
     final type = data['type'] as String?;
-    debugPrint('📦 Notification data type: $type');
 
     if (type == 'dm_message') {
       _navigateToDmThread(
@@ -705,7 +655,6 @@ class NotificationService {
   void _handleInitialMessage() {
     _messaging.getInitialMessage().then((RemoteMessage? message) {
       if (message != null) {
-        debugPrint('🚀 App opened from notification: ${message.messageId}');
         if (message.data.isNotEmpty) {
           _handleNotificationData(message.data);
         }
@@ -714,9 +663,6 @@ class NotificationService {
 
     // Handle notification tap when app is in background
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      debugPrint(
-        '📲 App opened from background notification: ${message.messageId}',
-      );
       if (message.data.isNotEmpty) {
         _handleNotificationData(message.data);
       }
@@ -739,13 +685,11 @@ class NotificationService {
             .doc(_currentToken)
             .delete();
 
-        debugPrint('✅ FCM token deleted from Firestore');
       }
 
       // Delete token from FCM
       await _messaging.deleteToken();
       _currentToken = null;
-      debugPrint('✅ FCM token deleted');
     } catch (e, st) {
       debugPrint('❌ Token deletion error: $e');
       CrashService.recordError(e, st, reason: 'FCM token deletion failed');

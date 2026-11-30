@@ -65,7 +65,6 @@ class _SignupScreenState extends State<SignupScreen> {
       if (cred.user != null && !cred.user!.emailVerified) {
         try {
           await cred.user!.sendEmailVerification();
-          debugPrint('✅ Verification email sent');
         } catch (e) {
           debugPrint('⚠️ Failed to send verification email: $e');
           // Continue anyway - user can request resend later
@@ -79,7 +78,6 @@ class _SignupScreenState extends State<SignupScreen> {
             uid: cred.user!.uid,
             displayName: name,
           );
-          debugPrint('✅ Firestore user created successfully');
         } catch (firestoreError) {
           debugPrint('❌ Firestore creation error: $firestoreError');
           CrashService.recordError(

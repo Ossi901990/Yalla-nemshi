@@ -175,12 +175,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _handleNotificationTap(AppNotification notification) async {
     _markAsRead(notification);
 
-    debugPrint('🔔 Notification tapped: type=${notification.type}');
-    debugPrint(
-      '🔔   userId=${notification.userId}, threadId=${notification.threadId}',
-    );
-    debugPrint('🔔   data=${notification.data}');
-
     // Navigate based on notification type
     switch (notification.type) {
       // Walk-related notifications → event details or walks screen
@@ -247,7 +241,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           '🔔 dmMessage - userId: ${notification.userId}, threadId: ${notification.threadId}',
         );
         if (notification.userId != null && notification.threadId != null) {
-          debugPrint('🔔 Navigating to DM chat...');
           Navigator.pushNamed(
             context,
             DmChatScreen.routeName,
@@ -331,10 +324,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               notification.data?['senderPhotoUrl'] as String?;
 
           if (threadId != null && senderId != null) {
-            debugPrint(
-              '🔔 systemMaintenance with DM data - treating as DM message',
-            );
-            debugPrint('🔔   threadId: $threadId, senderId: $senderId');
             Navigator.pushNamed(
               context,
               DmChatScreen.routeName,

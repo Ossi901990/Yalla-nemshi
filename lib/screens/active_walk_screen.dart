@@ -48,7 +48,6 @@ class _ActiveWalkScreenState extends State<ActiveWalkScreen>
 
   void _debug(String message) {
     if (kDebugMode) {
-      debugPrint('[ActiveWalkScreen:${widget.walkId}] $message');
     }
   }
 

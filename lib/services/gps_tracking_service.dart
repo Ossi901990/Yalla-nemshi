@@ -34,7 +34,6 @@ class GPSTrackingService {
 
   void _debug(String message) {
     if (kDebugMode) {
-      debugPrint('[GPSTrackingService] $message');
     }
   }
 

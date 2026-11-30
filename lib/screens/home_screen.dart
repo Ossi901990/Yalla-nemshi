@@ -1,7 +1,6 @@
 // lib/screens/home_screen.dart
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,7 +90,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _walksPollingTimer?.cancel();
 
     if (FirebaseAuth.instance.currentUser == null) {
-      debugPrint('Skipping walk polling: no authenticated user');
       return;
     }
 
@@ -111,7 +109,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     try {
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
-        debugPrint('Skipping walk fetch: no authenticated user');
         _walksPollingTimer?.cancel();
         return;
       }
@@ -132,7 +129,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
       if ((userCityNormalized != null && userCityNormalized.isNotEmpty) ||
           (userCity != null && userCity.isNotEmpty)) {
-        debugPrint('Polling walks by city (including cityless): $userCity');
         Filter? cityFilter;
         if (userCityNormalized != null && userCityNormalized.isNotEmpty) {
           cityFilter = Filter('cityNormalized', isEqualTo: userCityNormalized);
@@ -241,20 +237,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _refreshParticipantCountdown();
 
       OfflineService.instance.cacheWalks(merged);
-
-      final fromCache =
-          upcomingSnap.metadata.isFromCache &&
-          activeSnap.metadata.isFromCache &&
-          (ownHostSnap?.metadata.isFromCache ?? true) &&
-          (ownJoinedSnap?.metadata.isFromCache ?? true);
-
-      _logHomeFeedSummary(
-        source: 'polling',
-        totalDocs: combinedDocs.length,
-        parsedCount: loaded.length,
-        keptCount: merged.length,
-        fromCache: fromCache,
-      );
     } catch (e, st) {
       debugPrint('❌ Error fetching walks: $e');
       CrashService.recordError(e, st);
@@ -361,16 +343,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           .where((w) => !existingIds.contains(w.firestoreId))
           .toList();
 
-      _logHomeFeedSummary(
-        source: 'load_more',
-        totalDocs: combinedDocs.length,
-        parsedCount: newWalks.length,
-        keptCount: uniqueWalks.length,
-        fromCache:
-            upcomingSnap.metadata.isFromCache &&
-            activeSnap.metadata.isFromCache,
-      );
-
       setState(() {
         _events.addAll(uniqueWalks);
         _isLoadingMore = false;
@@ -381,9 +353,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
       OfflineService.instance.cacheWalks(_events);
 
-      debugPrint(
-        '📄 Loaded ${uniqueWalks.length} more walks. Total: ${_events.length}',
-      );
     } on TimeoutException catch (e, st) {
       if (mounted) {
         setState(() {
@@ -441,22 +410,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     try {
       final raw = doc.data();
       if (raw == null) {
-        _debugWalkDrop(
-          'snapshot data null',
-          id: doc.id,
-          isFromCache: isFromCache,
-        );
         return null;
       }
 
       final data = Map<String, dynamic>.from(raw);
       if (data['dateTime'] == null) {
-        _debugWalkDrop(
-          'missing required fields: dateTime',
-          id: doc.id,
-          data: data,
-          isFromCache: isFromCache,
-        );
         return null;
       }
       data['firestoreId'] = doc.id;
@@ -472,55 +430,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
       final walk = WalkEvent.fromMap(data);
       if (walk.cancelled) {
-        _debugWalkDrop(
-          'status=cancelled',
-          id: doc.id,
-          data: data,
-          parsed: walk,
-          isFromCache: isFromCache,
-        );
         return null;
       }
       if (walk.status == 'ended') {
-        _debugWalkDrop(
-          'status=ended',
-          id: doc.id,
-          data: data,
-          parsed: walk,
-          isFromCache: isFromCache,
-        );
         return null;
       }
       if (walk.status == 'completed') {
-        _debugWalkDrop(
-          'status=completed',
-          id: doc.id,
-          data: data,
-          parsed: walk,
-          isFromCache: isFromCache,
-        );
         return null;
       }
       if (walk.visibility == 'private' && !walk.isOwner && !walk.joined) {
-        _debugWalkDrop(
-          'visibility=private for non-owner who hasn\'t joined',
-          id: doc.id,
-          data: data,
-          parsed: walk,
-          isFromCache: isFromCache,
-        );
         return null;
       }
 
       return walk;
     } catch (error, stackTrace) {
       debugPrint('❌ Failed to parse walk ${doc.id}: $error');
-      _debugWalkDrop(
-        'parse failure: $error',
-        id: doc.id,
-        data: doc.data(),
-        isFromCache: isFromCache,
-      );
       CrashService.recordError(
         error,
         stackTrace,
@@ -537,11 +461,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     for (final event in loaded) {
       if (event.isRecurringTemplate) {
-        _debugWalkDrop(
-          'recurring template suppressed',
-          id: event.id,
-          parsed: event,
-        );
         continue;
       }
 
@@ -574,16 +493,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         }
       }
 
-      if (candidate != null) {
-        for (final event in group) {
-          if (event.id == candidate.id) continue;
-          final reason = event.dateTime.isAfter(now)
-              ? 'recurring collapse kept ${candidate.id} (group ${event.recurringGroupId})'
-              : 'recurring collapse dropped past instance (kept ${candidate.id})';
-          _debugWalkDrop(reason, id: event.id, parsed: event);
-        }
-        merged.add(candidate);
-      }
+      if (candidate != null) merged.add(candidate);
     }
 
     merged.sort((a, b) => a.dateTime.compareTo(b.dateTime));
@@ -860,11 +770,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.initState();
     _currentTab = widget.initialTab;
 
-    // DEBUG: Print current user info
-    final user = FirebaseAuth.instance.currentUser;
-    debugPrint('🆔 HOME SCREEN - Current User ID: ${user?.uid}');
-    debugPrint('🆔 HOME SCREEN - Current User Name: ${user?.displayName}');
-
     _offlineListener = () {
       if (!mounted) return;
       setState(() {
@@ -996,69 +901,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     // 🔔 Schedule reminder for the walk you just created (host)
     NotificationService.instance.scheduleWalkReminder(newEvent);
-  }
-
-  void _logHomeFeedSummary({
-    required String source,
-    required int totalDocs,
-    required int parsedCount,
-    required int keptCount,
-    bool fromCache = false,
-  }) {
-    if (!kDebugMode) {
-      return;
-    }
-    final int dropped = totalDocs - keptCount;
-    final int safeDropped = dropped < 0 ? 0 : dropped;
-    debugPrint(
-      '📊 HOME FEED [$source] cache=$fromCache total=$totalDocs parsed=$parsedCount kept=$keptCount dropped=$safeDropped',
-    );
-  }
-
-  void _debugWalkDrop(
-    String reason, {
-    required String id,
-    Map<String, dynamic>? data,
-    WalkEvent? parsed,
-    bool? isFromCache,
-  }) {
-    if (!kDebugMode) {
-      return;
-    }
-
-    DateTime? normalizeDateTime(dynamic value) {
-      if (value == null) return null;
-      if (value is DateTime) return value;
-      if (value is Timestamp) return value.toDate();
-      if (value is String) {
-        return DateTime.tryParse(value);
-      }
-      if (value is num) {
-        return DateTime.fromMillisecondsSinceEpoch(value.toInt());
-      }
-      return null;
-    }
-
-    final dynamic rawDateTime = parsed?.dateTime ?? data?['dateTime'];
-    final DateTime? dateTime = normalizeDateTime(rawDateTime);
-    final buffer = StringBuffer()
-      ..writeln(
-        '🕵️ WALK DROP id=$id reason=$reason cache=${isFromCache ?? false}',
-      )
-      ..writeln(
-        '  dateTime=${dateTime ?? data?['dateTime']} status=${parsed?.status ?? data?['status']} visibility=${parsed?.visibility ?? data?['visibility']}',
-      )
-      ..writeln(
-        '  hostUid=${parsed?.hostUid ?? data?['hostUid']} city=${parsed?.city ?? data?['city']} createdAt=${parsed?.createdAt ?? data?['createdAt']} updatedAt=${parsed?.updatedAt ?? data?['updatedAt']}',
-      )
-      ..writeln(
-        '  recurringGroupId=${parsed?.recurringGroupId ?? data?['recurringGroupId']} isRecurring=${parsed?.isRecurring ?? data?['isRecurring']} template=${parsed?.isRecurringTemplate ?? data?['isRecurringTemplate']}',
-      )
-      ..writeln(
-        '  distanceKm=${parsed?.distanceKm ?? data?['distanceKm']} meetingPlace=${parsed?.meetingPlaceName ?? data?['meetingPlaceName']}',
-      );
-
-    debugPrint(buffer.toString());
   }
 
   Future<void> _toggleJoin(WalkEvent event) async {
@@ -1345,7 +1187,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .cancelWalk(walkId)
         .then((_) {
           // Firestore listener will auto-update UI via snapshot
-          debugPrint('✅ Walk $walkId cancelled on Firestore');
         })
         .catchError((e, st) {
           debugPrint('❌ Error cancelling walk: $e');
@@ -1665,10 +1506,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         break;
       case 1:
         {
-          debugPrint(
-            'WALKS TAB: events=${_events.length} myWalks=${_myHostedWalks.length} '
-            'uid=${FirebaseAuth.instance.currentUser?.uid}',
-          );
 
           final openMap = _openNearbyMap;
           _openNearbyMap = false;

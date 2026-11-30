@@ -4,15 +4,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// The user's appearance choice (Light / Dark / System), saved on the device.
 ///
-/// Defaults to **light** while the redesign is in progress: screens that
-/// haven't been redesigned yet were never checked in dark mode. Once every
-/// screen supports both, change [_defaultMode] to [ThemeMode.system].
+/// Defaults to **System** (follow the phone's light/dark setting) since every
+/// screen supports both (2026-11-30). A choice made in Settings is kept.
 class ThemeController {
   ThemeController._();
   static final ThemeController instance = ThemeController._();
 
   static const _key = 'appearance_theme_mode';
-  static const ThemeMode _defaultMode = ThemeMode.light;
+  static const ThemeMode _defaultMode = ThemeMode.system;
 
   final ValueNotifier<ThemeMode> mode = ValueNotifier(_defaultMode);
 

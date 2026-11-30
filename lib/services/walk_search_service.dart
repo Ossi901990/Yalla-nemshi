@@ -92,7 +92,6 @@ class WalkSearchService {
     int parseFailures = 0;
 
     for (final doc in snapshot.docs) {
-      final isFromCache = doc.metadata.isFromCache;
       try {
         final data = doc.data();
         data['id'] = doc.id;
@@ -100,37 +99,16 @@ class WalkSearchService {
         final walk = WalkEvent.fromMap(data);
         if (walk.status == 'ended' || walk.status == 'completed') {
           filteredOut++;
-          _debugSearchDrop(
-            'status=ended_or_completed',
-            docId: doc.id,
-            walk: walk,
-            filters: filters,
-            isFromCache: isFromCache,
-          );
         }
         else if (filters.matches(walk)) {
           walks.add(walk);
         }
         else {
           filteredOut++;
-          _debugSearchDrop(
-            'filters.mismatch',
-            docId: doc.id,
-            walk: walk,
-            filters: filters,
-            isFromCache: isFromCache,
-          );
         }
       } catch (error, st) {
         parseFailures++;
         debugPrint('❌ Failed to parse search walk ${doc.id}: $error');
-        _debugSearchDrop(
-          'parse failure: $error',
-          docId: doc.id,
-          data: doc.data(),
-          filters: filters,
-          isFromCache: isFromCache,
-        );
         CrashService.recordError(
           error,
           st,
@@ -233,26 +211,6 @@ class WalkSearchService {
     final remaining = existing.where((item) => item.id != filterId).toList();
     final payload = remaining.map((item) => jsonEncode(item.toJson())).toList();
     await AppPreferences.setSavedSearchFilterJson(payload);
-  }
-
-  void _debugSearchDrop(
-    String reason, {
-    required String docId,
-    WalkEvent? walk,
-    Map<String, dynamic>? data,
-    required WalkSearchFilters filters,
-    bool isFromCache = false,
-  }) {
-    if (!kDebugMode) {
-      return;
-    }
-
-    final walkCity = walk?.city ?? data?['city'];
-    final walkDateTime = walk?.dateTime ?? data?['dateTime'];
-    final walkVisibility = walk?.visibility ?? data?['visibility'];
-    debugPrint(
-      '🧭 SEARCH DROP id=$docId reason=$reason cache=$isFromCache walkCity=$walkCity walkDateTime=$walkDateTime visibility=$walkVisibility filtersCities=${filters.cities.join(',')} keywords="${filters.keywords}" recurringOnly=${filters.recurringOnly}',
-    );
   }
 
   void _logSearchSummary({

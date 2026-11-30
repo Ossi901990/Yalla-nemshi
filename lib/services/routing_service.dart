@@ -56,16 +56,11 @@ class RoutingService {
         body: jsonEncode(body),
       );
 
-      debugPrint("🔍 ORS Raw Response:");
-      debugPrint(response.body);
-
       if (response.statusCode != 200) {
         debugPrint("❌ ORS Error Response (${response.statusCode}):");
-        debugPrint(response.body);
         return null;
       }
 
-      debugPrint("🔍 Decoding JSON now...");
       final json = jsonDecode(response.body);
 
       if (json["routes"] == null) {
@@ -109,12 +104,8 @@ class RoutingService {
         body: jsonEncode(body),
       );
 
-      debugPrint("🔍 ORS Loop Response:");
-      debugPrint(response.body);
-
       if (response.statusCode != 200) {
         debugPrint("❌ ORS Loop Error (${response.statusCode})");
-        debugPrint(response.body);
         return null;
       }
 

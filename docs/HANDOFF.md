@@ -187,8 +187,8 @@ bundled JDK 21 for that shell:
     Grotesque, variable font via `FontVariation('wght', …)`) and `AppText.body()` (Inter).
     Old text sizes kept so un-redesigned screens don't shift.
   - `lib/theme/theme_controller.dart`: Light/Dark/System saved on the device. **Default
-    is Light** until every screen is redesigned; then switch `_defaultMode` to
-    `ThemeMode.system`. Selector: Settings → Appearance. (Dark mode never existed
+    is System** (follows the phone) since 2026-11-30, when every screen was done.
+    Selector: Settings → Appearance. (Dark mode never existed
     before; screens had `isDark` branches that could never run.)
   - `lib/widgets/ui/ui_kit.dart`: `AppCard` (optional coral offset shadow),
     `PillButton`, `RoundIconButton` (badge), `PillLabel`, `TimeChip`, `AvatarStack`,
@@ -220,7 +220,8 @@ bundled JDK 21 for that shell:
 - **To check in the browser (owner):** both modes (Settings → Appearance); join from
   "Coming up" (+), the hero "I'm in", Start walk near start time, notifications bell,
   profile, the + create walk, map/calendar tabs. Use Chrome DevTools phone view.
-- **All main screens are redesigned** (Home, Walks + map, Create walk, Walk details, Profile, My calendar, Chat). Still old style: smaller screens (settings, friends, notifications, edit profile, badges, analytics, login), date/time pickers and the invite card. After that, switch the default theme to System and move to `package:material_ui`. Then switch the default to System and move from
+- **Every screen is redesigned** (main screens 2026-11-26, smaller screens 2026-11-28)
+  and the default theme is System (2026-11-30). Still to do: move from
   `package:flutter/material.dart` to `package:material_ui`.
 
 ### Smaller screens, branch `design/small-screens` (2026-11-28, in progress, not merged)
@@ -456,7 +457,12 @@ bundled JDK 21 for that shell:
 5. **Restrict API keys** in Google Cloud Console (owner task: Maps/Geocoding keys are
    hardcoded in `main.dart`, `geocoding_service.dart`, `map_pick_screen.dart`, and
    `AndroidManifest.xml`; restrict by HTTP referrer / Android app signature).
-6. **Minor:** ~250 `debugPrint` calls could be trimmed or routed through a logger.
+6. ✅ **Logging trimmed (2026-11-30):** 127 chatty `debugPrint`s removed (walk dumps,
+   "loaded" messages, prints of user ids / names), plus the debug-only helpers
+   behind them (`_debugWalkDrop`, `_logHomeFeedSummary`, `_debugNearbyDrop`, ...).
+   About 115 error / warning prints kept for development. **Release builds print
+   nothing** (`main.dart` silences `debugPrint` when `kReleaseMode`); errors still go
+   to Crashlytics.
 
 ### Product decisions on record
 

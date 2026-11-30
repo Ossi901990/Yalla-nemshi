@@ -19,13 +19,10 @@ class FirestoreSyncService {
         return false;
       }
 
-      debugPrint('🔄 Syncing current user: ${user.uid}');
-
       // Check if user exists in Firestore
       final exists = await FirestoreUserService.userExists(user.uid);
       
       if (exists) {
-        debugPrint('✅ User already exists in Firestore: ${user.uid}');
 
         // Older profiles stored the email publicly; strip it.
         await FirestoreUserService.removeLegacyEmail(user.uid);
@@ -51,7 +48,6 @@ class FirestoreSyncService {
                 displayName: needsName ? authName : null,
                 photoURL: needsPhoto ? authPhoto : null,
               );
-              debugPrint('✅ Backfilled profile data from Auth for: ${user.uid}');
             }
           }
         }
@@ -68,7 +64,6 @@ class FirestoreSyncService {
         photoURL: user.photoURL,
       );
 
-      debugPrint('✅ User synced successfully: ${user.uid}');
       CrashService.log('User synced: ${user.uid}');
       return true;
     } catch (e, st) {
@@ -83,7 +78,6 @@ class FirestoreSyncService {
   /// WARNING: This is resource-intensive, use sparingly
   static Future<int> syncAllAuthUsersToFirestore() async {
     try {
-      debugPrint('🔄 Starting bulk sync of all Auth users to Firestore...');
 
       // Note: This requires running from a context with admin privileges
       // or from a Cloud Function. If run from app, it will only sync the current user.
@@ -114,8 +108,6 @@ class FirestoreSyncService {
           .timeout(const Duration(seconds: 10));
 
       final firestoreCount = firestoreSnapshot.count ?? 0;
-
-      debugPrint('📊 Firestore users: $firestoreCount');
 
       return {
         'firestore': firestoreCount,

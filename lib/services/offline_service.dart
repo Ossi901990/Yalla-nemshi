@@ -140,10 +140,6 @@ class OfflineService {
           final walkId = action['walkId'] as String;
           final join = action['join'] as bool;
 
-          debugPrint(
-            '  → Re-executing ${join ? "join" : "leave"} for walk $walkId',
-          );
-
           // Actually call the service methods to re-execute the action
           if (join) {
             await WalkHistoryService.instance.recordWalkJoin(walkId);
@@ -153,7 +149,6 @@ class OfflineService {
 
           // Mark as succeeded
           succeeded.add(actionJson);
-          debugPrint('  ✅ Action succeeded');
         } catch (e) {
           // Keep failed actions in queue for retry
           failed.add(actionJson);
